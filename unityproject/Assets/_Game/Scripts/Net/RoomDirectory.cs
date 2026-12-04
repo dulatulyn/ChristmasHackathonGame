@@ -18,6 +18,8 @@ namespace Christmas.Net
         public int red;
         public int blue;
         public long updated;
+        public bool noBots;
+        public string lobby;
     }
 
     public class RoomEntry
@@ -33,6 +35,7 @@ namespace Christmas.Net
         public int Humans => Status != null ? Status.humans : 0;
         public bool Full => Status != null && Status.max > 0 && Status.humans >= Status.max;
         public bool Joinable => (Online || Local) && !Full;
+        public bool Empty => Online && Status != null && Status.humans == 0;
     }
 
     public class RoomDirectory : MonoBehaviour
@@ -67,6 +70,8 @@ namespace Christmas.Net
         }
 
         public RoomEntry Find(int index) => Rooms.Find(r => r.Index == index);
+
+        public RoomEntry PickEmpty() => Rooms.Find(r => !r.Local && r.Empty);
 
         public RoomEntry PickBest()
         {

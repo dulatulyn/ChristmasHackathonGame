@@ -60,6 +60,9 @@ namespace Christmas.UI
         int pendingRoom = -1;
         float nextRoomRefresh;
         bool leaving;
+        bool pendingLobby;
+        Text botsToggleLabel;
+        Text sensitivityLabel;
         Text status;
         Text serverInfo;
         Text detailName;
@@ -251,8 +254,9 @@ namespace Christmas.UI
             }
             roomsEmpty = UiKit.Label(card, "Empty", "", 24, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(860f, 140f), false, 0f);
             roomsStatus = UiKit.Label(card, "Status", "", 18, UiKit.Berry, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 104f), new Vector2(860f, 28f), false, 0f);
-            Localized(UiKit.Button(card, "Refresh", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-140f, 52f), new Vector2(250f, 62f), RefreshRooms, 22).GetComponentInChildren<Text>(), "refresh");
-            Localized(UiKit.Button(card, "Back", "", UiKit.Berry, UiKit.Gold, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(140f, 52f), new Vector2(250f, 62f), CloseRooms, 22).GetComponentInChildren<Text>(), "back");
+            Localized(UiKit.Button(card, "Refresh", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-330f, 52f), new Vector2(240f, 62f), RefreshRooms, 22).GetComponentInChildren<Text>(), "refresh");
+            Localized(UiKit.Button(card, "CreateLobby", "", UiKit.Berry, UiKit.Gold, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 52f), new Vector2(330f, 62f), CreateLobby, 22).GetComponentInChildren<Text>(), "create_lobby");
+            Localized(UiKit.Button(card, "Back", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(330f, 52f), new Vector2(240f, 62f), CloseRooms, 22).GetComponentInChildren<Text>(), "back");
             return screen;
         }
 
@@ -340,12 +344,17 @@ namespace Christmas.UI
         RectTransform BuildPause()
         {
             var screen = UiKit.Stretch("Pause", root);
-            var card = UiKit.Panel(screen, "Card", UiKit.Cream, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520f, 470f), true, UiKit.Berry, 6f);
+            var card = UiKit.Panel(screen, "Card", UiKit.Cream, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520f, 620f), true, UiKit.Berry, 6f);
             Localized(UiKit.Label(card, "Title", "", 38, UiKit.Berry, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(480f, 56f), true, 0f), "pause");
+            botsToggleLabel = UiKit.Button(card, "Bots", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -352f), new Vector2(400f, 62f), ToggleBots, 22).GetComponentInChildren<Text>();
+            var sensitivityRow = UiKit.Rect("Sensitivity", card, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -430f), new Vector2(400f, 62f));
+            sensitivityLabel = UiKit.Label(sensitivityRow, "Label", "", 20, UiKit.Ink, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(260f, 50f), false, 0f);
+            UiKit.Button(sensitivityRow, "Minus", "−", UiKit.Berry, UiKit.Gold, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-68f, 0f), new Vector2(58f, 54f), () => ChangeSensitivity(-0.01f), 30);
+            UiKit.Button(sensitivityRow, "Plus", "+", UiKit.Berry, UiKit.Gold, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 0f), new Vector2(58f, 54f), () => ChangeSensitivity(0.01f), 30);
             Localized(UiKit.Button(card, "Resume", "", UiKit.Berry, UiKit.Gold, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(400f, 70f), () => paused = false, 26).GetComponentInChildren<Text>(), "resume");
             Localized(UiKit.Button(card, "Hero", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -196f), new Vector2(400f, 62f), OpenHeroSelect, 22).GetComponentInChildren<Text>(), "change_hero");
             Localized(UiKit.Button(card, "Team", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -274f), new Vector2(400f, 62f), SwitchTeam, 22).GetComponentInChildren<Text>(), "change_team");
-            Localized(UiKit.Button(card, "Leave", "", new Color(0.35f, 0.32f, 0.4f), UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -352f), new Vector2(400f, 62f), Leave, 22).GetComponentInChildren<Text>(), "leave");
+            Localized(UiKit.Button(card, "Leave", "", new Color(0.35f, 0.32f, 0.4f), UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -512f), new Vector2(400f, 62f), Leave, 22).GetComponentInChildren<Text>(), "leave");
             return screen;
         }
 
@@ -364,6 +373,8 @@ namespace Christmas.UI
             if (hud != null) hud.SetVisible(current is Screen.None or Screen.Pause);
 
             if (current == Screen.Server) UpdateServerInfo();
+            if (current == Screen.Pause) UpdatePauseSettings();
+            ApplyPendingLobby();
             if (current == Screen.Rooms && Time.unscaledTime >= nextRoomRefresh)
             {
                 nextRoomRefresh = Time.unscaledTime + 4f;
@@ -551,6 +562,54 @@ namespace Christmas.UI
             else status.text = UiText.Get("no_servers");
         }
 
+        void CreateLobby()
+        {
+            var room = RoomDirectory.Instance != null ? RoomDirectory.Instance.PickEmpty() : null;
+            if (room == null)
+            {
+                roomsStatus.text = UiText.Get("no_free_rooms");
+                RefreshRooms();
+                return;
+            }
+            pendingLobby = true;
+            JoinRoom(room);
+        }
+
+        void ApplyPendingLobby()
+        {
+            if (!pendingLobby) return;
+            var manager = NetworkManager.Singleton;
+            if (manager == null || !manager.IsListening)
+            {
+                if (current == Screen.Main || current == Screen.Rooms) pendingLobby = false;
+                return;
+            }
+            var match = GameMode.MatchManager.Instance;
+            if (match == null || !match.IsSpawned || PlayerSession.Local == null) return;
+            match.SetBotsRpc(false);
+            pendingLobby = false;
+        }
+
+        void ToggleBots()
+        {
+            var match = GameMode.MatchManager.Instance;
+            if (match != null && match.IsSpawned) match.SetBotsRpc(!match.BotsEnabled.Value);
+        }
+
+        void ChangeSensitivity(float delta)
+        {
+            ThirdPersonCamera.Sensitivity = Mathf.Round((ThirdPersonCamera.Sensitivity + delta) * 100f) / 100f;
+            UpdatePauseSettings();
+        }
+
+        void UpdatePauseSettings()
+        {
+            var match = GameMode.MatchManager.Instance;
+            bool botsOn = match == null || !match.IsSpawned || match.BotsEnabled.Value;
+            if (botsToggleLabel != null) botsToggleLabel.text = UiText.Get(botsOn ? "bots_on" : "bots_off");
+            if (sensitivityLabel != null) sensitivityLabel.text = $"{UiText.Get("sensitivity")}: {Mathf.RoundToInt(ThirdPersonCamera.Sensitivity * 100f)}";
+        }
+
         void JoinRoom(RoomEntry room)
         {
             if (room == null || !room.Joinable) return;
@@ -596,6 +655,7 @@ namespace Christmas.UI
             };
             if (entry.Full) info += " · " + UiText.Get("room_full");
             else if (entry.Status.bots > 0) info += " · " + string.Format(UiText.Get("room_bots"), entry.Status.bots);
+            if (entry.Status.noBots) info = string.Format(UiText.Get("room_lobby"), string.IsNullOrEmpty(entry.Status.lobby) ? "?" : entry.Status.lobby) + " · " + info;
             return info;
         }
 

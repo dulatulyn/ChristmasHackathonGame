@@ -44,7 +44,8 @@ namespace Christmas.Bots
             nextBalance = Time.time + 1.5f;
             bots.RemoveAll(b => b == null || !b.IsSpawned);
 
-            bool fill = Enabled && (rules == null || rules.fillEmptySlotsWithBots) && HasHumanPlayer();
+            bool roomAllowsBots = MatchManager.Instance == null || !MatchManager.Instance.IsSpawned || MatchManager.Instance.BotsEnabled.Value;
+            bool fill = Enabled && roomAllowsBots && (rules == null || rules.fillEmptySlotsWithBots) && HasHumanPlayer();
             int perTeam = rules != null ? rules.playersPerTeam : 3;
             foreach (var team in new[] { Team.Red, Team.Blue })
             {

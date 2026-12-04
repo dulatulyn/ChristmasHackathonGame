@@ -39,6 +39,8 @@ namespace Christmas.GameMode
         public readonly NetworkVariable<Team> LastWinner = new();
         public readonly NetworkVariable<bool> Overtime = new();
         public readonly NetworkVariable<bool> WaitingForPlayers = new(true);
+        public readonly NetworkVariable<bool> BotsEnabled = new(true);
+        public readonly NetworkVariable<Unity.Collections.FixedString64Bytes> LobbyOwner = new();
 
         readonly Dictionary<HeroAvatar, float> stealProgress = new();
         double warmupStartedAt;
@@ -79,9 +81,34 @@ namespace Christmas.GameMode
             }
         }
 
+        [Rpc(SendTo.Server)]
+        public void SetBotsRpc(bool enabled, RpcParams rpcParams = default)
+        {
+            BotsEnabled.Value = enabled;
+            if (enabled) return;
+            foreach (var session in PlayerSession.All)
+            {
+                if (session != null && session.OwnerClientId == rpcParams.Receive.SenderClientId && !session.IsBot.Value)
+                {
+                    if (LobbyOwner.Value.Length == 0) LobbyOwner.Value = session.Nickname.Value.ToString();
+                    break;
+                }
+            }
+        }
+
+        void ResetLobbyIfEmpty()
+        {
+            if (BotsEnabled.Value && LobbyOwner.Value.Length == 0) return;
+            foreach (var session in PlayerSession.All)
+                if (session != null && !session.IsBot.Value) return;
+            BotsEnabled.Value = true;
+            LobbyOwner.Value = default;
+        }
+
         void Update()
         {
             if (!IsServer || !IsSpawned) return;
+            ResetLobbyIfEmpty();
             double now = Now;
 
             switch (Phase.Value)

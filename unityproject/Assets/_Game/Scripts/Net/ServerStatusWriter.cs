@@ -46,6 +46,8 @@ namespace Christmas.Net
                 status.round = match.Round.Value;
                 status.red = match.RedRounds.Value;
                 status.blue = match.BlueRounds.Value;
+                status.noBots = !match.BotsEnabled.Value;
+                status.lobby = match.LobbyOwner.Value.ToString();
             }
 
             try

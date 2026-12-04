@@ -7,7 +7,6 @@ namespace Christmas.Core
     {
         [SerializeField] Vector3 shoulderOffset = new(0.7f, 1.7f, 0f);
         [SerializeField] float distance = 4.2f;
-        [SerializeField] float sensitivity = 0.12f;
         [SerializeField] float minPitch = -55f;
         [SerializeField] float maxPitch = 70f;
         [SerializeField] float collisionRadius = 0.25f;
@@ -16,6 +15,24 @@ namespace Christmas.Core
         [SerializeField] float ballExtraDistance = 3.4f;
 
         public static ThirdPersonCamera Instance { get; private set; }
+
+        const string SensitivityKey = "settings.sensitivity";
+        public const float DefaultSensitivity = 0.12f;
+        static float cachedSensitivity = -1f;
+
+        public static float Sensitivity
+        {
+            get
+            {
+                if (cachedSensitivity < 0f) cachedSensitivity = PlayerPrefs.GetFloat(SensitivityKey, DefaultSensitivity);
+                return cachedSensitivity;
+            }
+            set
+            {
+                cachedSensitivity = Mathf.Clamp(value, 0.02f, 0.6f);
+                PlayerPrefs.SetFloat(SensitivityKey, cachedSensitivity);
+            }
+        }
 
         public float Yaw { get; private set; }
         public float Pitch { get; private set; } = 10f;
@@ -71,7 +88,7 @@ namespace Christmas.Core
             float look = FovOverride > 0f ? FovOverride / defaultFov : 1f;
             if (Cursor.lockState == CursorLockMode.Locked)
             {
-                Vector2 delta = GameInput.Look * sensitivity * look;
+                Vector2 delta = GameInput.Look * Sensitivity * look;
                 Yaw = Mathf.Repeat(Yaw + delta.x, 360f);
                 Pitch = Mathf.Clamp(Pitch - delta.y, minPitch, maxPitch);
             }
