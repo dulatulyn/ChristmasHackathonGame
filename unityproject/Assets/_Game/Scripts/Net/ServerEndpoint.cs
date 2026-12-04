@@ -60,6 +60,12 @@ namespace Christmas.Net
             }
         }
 
+        public static string GetPageParam(string key)
+        {
+            if (Application.platform != RuntimePlatform.WebGLPlayer) return CommandLine.Get("-" + key);
+            return TryParseUrl(Application.absoluteURL, out var page) ? GetQueryValue(page, key) : null;
+        }
+
         static bool TryParseUrl(string url, out Uri uri)
         {
             uri = null;

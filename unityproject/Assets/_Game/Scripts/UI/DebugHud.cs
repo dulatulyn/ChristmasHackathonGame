@@ -85,6 +85,7 @@ namespace Christmas.UI
 
         void OnGUI()
         {
+            GameFonts.ApplyToGui();
             EnsureStyles();
             float w = Screen.width;
             float h = Screen.height;
@@ -287,7 +288,7 @@ namespace Christmas.UI
             if (white != null) return;
             white = Texture2D.whiteTexture;
             center = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontSize = 12 };
-            big = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 28, fontStyle = FontStyle.Bold };
+            big = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 28, font = GameFonts.Bold };
             right = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight, fontSize = 14 };
         }
     }

@@ -16,9 +16,17 @@ namespace Christmas.UI
         bool open = true;
         Vector2 scroll;
 
+        string autoHero;
+        bool closeOnSpawn;
+
         void Start()
         {
             nickname = LocalProfile.Nickname;
+            string nickParam = ServerEndpoint.GetPageParam("nick");
+            if (!string.IsNullOrEmpty(nickParam)) SaveNicknameValue(nickParam);
+            autoHero = ServerEndpoint.GetPageParam("hero");
+            if (!string.IsNullOrEmpty(ServerEndpoint.GetPageParam("join")) && NetworkLauncher.Instance != null && !NetworkLauncher.IsDedicatedServer)
+                NetworkLauncher.Instance.StartClient();
             var manager = NetworkManager.Singleton;
             if (manager != null)
             {
@@ -36,6 +44,18 @@ namespace Christmas.UI
 
         void Update()
         {
+            if (!string.IsNullOrEmpty(autoHero) && PlayerSession.Local != null && System.Enum.TryParse(autoHero, true, out HeroId hero))
+            {
+                PlayerSession.Local.RequestHeroRpc(hero);
+                autoHero = null;
+                closeOnSpawn = true;
+            }
+            if (closeOnSpawn && HeroAvatar.Local != null)
+            {
+                closeOnSpawn = false;
+                open = false;
+            }
+
             bool inGame = HeroAvatar.Local != null;
             if (inGame && GameInput.MenuPressed) open = !open;
             if (!inGame) open = true;
@@ -44,6 +64,7 @@ namespace Christmas.UI
 
         void OnGUI()
         {
+            GameFonts.ApplyToGui();
             if (!open)
             {
                 GUI.Label(new Rect(12, 8, 400, 24), "Esc — меню");
@@ -124,7 +145,7 @@ namespace Christmas.UI
                     if (GUILayout.Button(label, GUILayout.Height(28)))
                     {
                         session.RequestHeroRpc(hero.id);
-                        open = false;
+                        closeOnSpawn = true;
                     }
                 }
 
@@ -144,9 +165,11 @@ namespace Christmas.UI
             if (GUILayout.Button("Отключиться")) launcher.Stop();
         }
 
-        void SaveNickname()
+        void SaveNickname() => SaveNicknameValue(nickname);
+
+        void SaveNicknameValue(string value)
         {
-            LocalProfile.Nickname = nickname;
+            LocalProfile.Nickname = value;
             nickname = LocalProfile.Nickname;
         }
     }

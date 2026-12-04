@@ -28,6 +28,14 @@
 | Прыжок | Space |
 | Перезарядка | R |
 
+## Запуск и деплой
+
+- В редакторе: сцена `Assets/_Game/Scenes/Prototype.unity`, Play, «Хост» в меню
+- Сборка: меню `Christmas → Build` (WebGL-клиент и Linux-сервер) в папку `Builds/`
+- VM (Ubuntu): `deploy/setup-vm.sh` один раз, затем локально `deploy/deploy.sh user@IP`
+- Игра открывается по `https://IP.sslip.io`, клиент сам подключается к `wss://IP.sslip.io:7778`
+- Быстрый вход по ссылке: `?join=1&hero=Snowman&nick=Имя`
+
 ## Стек
 
 - Unity 6000.6.12f1, URP
@@ -51,3 +59,4 @@ unityproject/            Unity-проект
 
 | Ассет | Автор | Лицензия | Ссылка |
 |---|---|---|---|
+| PT Sans (шрифт) | ParaType | SIL OFL 1.1 | https://fonts.google.com/specimen/PT+Sans |

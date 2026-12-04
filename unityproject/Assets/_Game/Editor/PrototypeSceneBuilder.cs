@@ -236,6 +236,7 @@ namespace Christmas.EditorTools
 
             var arena = new GameObject("Arena").transform;
             Primitive(PrimitiveType.Plane, "Ground", arena, Vector3.zero, new Vector3(8f, 1f, 11f), snow, true);
+            Primitive(PrimitiveType.Plane, "OuterGround", arena, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 1f, 60f), snow);
             Block(arena, "WallNorth", new Vector3(0f, 2f, 55f), new Vector3(80f, 4f, 1f), cover);
             Block(arena, "WallSouth", new Vector3(0f, 2f, -55f), new Vector3(80f, 4f, 1f), cover);
             Block(arena, "WallEast", new Vector3(40f, 2f, 0f), new Vector3(1f, 4f, 110f), cover);

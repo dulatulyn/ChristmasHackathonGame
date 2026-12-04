@@ -1,0 +1,9 @@
+__DOMAIN__ {
+	root * /srv/christmas/web
+	encode gzip
+	file_server
+}
+
+__DOMAIN__:7778 {
+	reverse_proxy 127.0.0.1:7777
+}

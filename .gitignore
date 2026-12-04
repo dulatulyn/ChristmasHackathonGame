@@ -51,3 +51,4 @@ ServerBuild/
 WebBuild/
 
 research/
+.playwright-mcp/
