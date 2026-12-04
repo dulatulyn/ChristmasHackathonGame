@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2a4269626a8a4146b1faa9177444aa5, type: 3}
+  m_Name: Hero_DedMoroz
+  m_EditorClassIdentifier: Assembly-CSharp::Christmas.Heroes.HeroDefinition
+  id: 3
+  displayName:
+    ru: "\u0414\u0435\u0434 \u041C\u043E\u0440\u043E\u0437"
+    kk: "\u0410\u044F\u0437 \u0410\u0442\u0430"
+    en: Ded Moroz
+  tagline:
+    ru: "\u0417\u0430\u043C\u043E\u0440\u0430\u0436\u0438\u0432\u0430\u0435\u0442, \u0431\u043E\u043C\u0431\u0438\u0442 \u0438\u0437 \u043C\u0435\u0448\u043A\u0430 \u0438 \u043A\u0430\u0442\u0430\u0435\u0442 \u0441\u043E\u044E\u0437\u043D\u0438\u043A\u043E\u0432 \u043D\u0430 \u0441\u0430\u043D\u044F\u0445"
+    kk: 
+    en: Freezes, bombs from his sack and gives allies a sleigh ride
+  role: 2
+  color: {r: 0.25, g: 0.45, b: 0.9, a: 1}
+  portrait: {fileID: 0}
+  prefab: {fileID: 0}
+  maxHealth: 275
+  moveSpeed: 5
+  jumpHeight: 1.2
+  giftCapacity: 2
+  carrySpeedMultiplier: 0.85
+  primary:
+    name:
+      ru: "\u041F\u043E\u0441\u043E\u0445 \u043C\u043E\u0440\u043E\u0437\u0430"
+      kk: 
+      en: Frost Staff
+    fireMode: 1
+    damage: 20
+    pelletsPerShot: 1
+    splashRadius: 0
+    knockback: 0
+    selfBoost: 0
+    shotsPerSecond: 3
+    magazineSize: 15
+    reloadTime: 1.5
+    range: 40
+    projectileSpeed: 40
+    projectileGravity: 0
+    spreadDegrees: 0
+  ability1:
+    name:
+      ru: "\u041B\u0435\u0434\u044F\u043D\u043E\u0439 \u0432\u0430\u043B"
+      kk: 
+      en: Ice Wave
+    description:
+      ru: "\u0412\u043E\u043B\u043D\u0430 \u043B\u044C\u0434\u0430 \u0432\u043F\u0435\u0440\u0451\u0434, \u0443\u0440\u043E\u043D \u0438 \u0437\u0430\u043C\u0435\u0434\u043B\u0435\u043D\u0438\u0435"
+      kk: 
+      en: A wave of ice that damages and slows
+    cooldown: 6
+    damage: 45
+    healPerSecond: 0
+    lifesteal: 0
+    knockback: 0
+    radius: 3
+    range: 8
+    speed: 0
+    duration: 0
+    count: 0
+    status: 1
+    statusStrength: 0.35
+    statusDuration: 2
+    instantKillChance: 0
+  ability2:
+    name:
+      ru: "\u0421\u043D\u0435\u0436\u043D\u0430\u044F \u0431\u043E\u043C\u0431\u0430"
+      kk: 
+      en: Snow Bomb
+    description:
+      ru: "\u0414\u043E\u0441\u0442\u0430\u0451\u0442 \u0438\u0437 \u043C\u0435\u0448\u043A\u0430 \u0431\u043E\u043C\u0431\u0443 \u0438 \u0431\u0440\u043E\u0441\u0430\u0435\u0442 \u043D\u0430\u0432\u0435\u0441\u043E\u043C"
+      kk: 
+      en: Pulls a bomb from his sack and lobs it
+    cooldown: 10
+    damage: 65
+    healPerSecond: 0
+    lifesteal: 0
+    knockback: 0
+    radius: 4.5
+    range: 25
+    speed: 16
+    duration: 0
+    count: 0
+    status: 0
+    statusStrength: 0
+    statusDuration: 0
+    instantKillChance: 0
+  ultimate:
+    name:
+      ru: "\u0421\u0430\u043D\u0438"
+      kk: 
+      en: Sleigh Ride
+    description:
+      ru: "\u0421\u0430\u0434\u0438\u0442\u0441\u044F \u0432 \u0441\u0430\u043D\u0438 \u0438 \u0442\u0430\u0440\u0430\u043D\u0438\u0442 \u0432\u0440\u0430\u0433\u043E\u0432, \u0441\u043E\u044E\u0437\u043D\u0438\u043A \u043C\u043E\u0436\u0435\u0442 \u0437\u0430\u043F\u0440\u044B\u0433\u043D\u0443\u0442\u044C"
+      kk: 
+      en: Rides a sleigh that rams enemies, an ally can hop on
+    cooldown: 8
+    damage: 50
+    healPerSecond: 0
+    lifesteal: 0
+    knockback: 15
+    radius: 1.5
+    range: 0
+    speed: 11
+    duration: 8
+    count: 1
+    status: 0
+    statusStrength: 0
+    statusDuration: 0
+    instantKillChance: 0
+  ultChargeRequired: 1000
+  ultChargePerSecond: 3

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6c50ffe0d89e47ff9c171c468fb4c26, type: 3}
+  m_Name: HeroRoster
+  m_EditorClassIdentifier: Assembly-CSharp::Christmas.Heroes.HeroRoster
+  heroes:
+  - {fileID: 11400000, guid: ccc233cb541ea43438d7c99aea6f603c, type: 2}
+  - {fileID: 11400000, guid: 96ff157bbe94647fea5e78707f67c4bc, type: 2}
+  - {fileID: 11400000, guid: e68256774482a4d6fb21ddc4da098b0e, type: 2}
+  - {fileID: 11400000, guid: 8e00497fe632749afacffa200a8e1309, type: 2}
+  - {fileID: 11400000, guid: 65c9d50b1bed7497b8c27f07eb80b59f, type: 2}
+  - {fileID: 11400000, guid: 25aba7b8b172a4fcbb8763311e8965f2, type: 2}
