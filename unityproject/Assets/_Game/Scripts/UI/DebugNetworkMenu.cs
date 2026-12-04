@@ -137,6 +137,9 @@ namespace Christmas.UI
                 }
             }
 
+            var match = GameMode.MatchManager.Instance;
+            if (manager.IsServer && match != null && match.Phase.Value == GameMode.MatchPhase.Warmup && GUILayout.Button("Начать матч", GUILayout.Height(30)))
+                match.ServerForceStart();
             if (HeroAvatar.Local != null && GUILayout.Button("Вернуться в игру", GUILayout.Height(30))) open = false;
             if (GUILayout.Button("Отключиться")) launcher.Stop();
         }

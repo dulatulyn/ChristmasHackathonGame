@@ -44,9 +44,16 @@ namespace Christmas.Heroes
             Simulate(Time.deltaTime);
         }
 
-        bool Mobile => CanMove && avatar.Health.IsAlive && !avatar.Status.Stunned.Value;
+        bool Mobile => CanMove && avatar.Health.IsAlive && !avatar.Status.Stunned.Value && !GameMode.MatchManager.MovementLocked;
 
-        public float EffectiveSpeedMultiplier => SpeedMultiplier * avatar.Status.MoveMultiplier.Value * avatar.Abilities.SpeedMultiplier;
+        public float EffectiveSpeedMultiplier
+        {
+            get
+            {
+                float carry = avatar.Definition != null && GameMode.Gift.CountCarriedBy(avatar) > 0 ? avatar.Definition.carrySpeedMultiplier : 1f;
+                return SpeedMultiplier * avatar.Status.MoveMultiplier.Value * avatar.Abilities.SpeedMultiplier * carry;
+            }
+        }
 
         public void StartPull(Vector3 target, float speed, float maxTime)
         {

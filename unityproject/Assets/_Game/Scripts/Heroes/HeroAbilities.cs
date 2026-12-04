@@ -133,7 +133,7 @@ namespace Christmas.Heroes
             return range > 0f ? range : 30f;
         }
 
-        bool CanAct() => avatar.Health.IsAlive && !avatar.Status.Stunned.Value;
+        bool CanAct() => avatar.Health.IsAlive && !avatar.Status.Stunned.Value && !GameMode.MatchManager.CombatLocked;
 
         public bool CanActivate(AbilitySlot slot)
         {

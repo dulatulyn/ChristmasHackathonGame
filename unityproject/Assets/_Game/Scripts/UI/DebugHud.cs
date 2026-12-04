@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Christmas.Combat;
 using Christmas.Core;
+using Christmas.GameMode;
+using Christmas.Net;
 using Christmas.Heroes;
 using Unity.Netcode;
 using UnityEngine;
@@ -51,7 +53,7 @@ namespace Christmas.UI
         {
             string killerName = NameOf(killer);
             string victimName = NameOf(victim);
-            string text = killer == null || killer == victim ? $"{victimName} выбыл" : $"{killerName}  ✕  {victimName}";
+            string text = killer == null || killer == victim ? $"{victimName} выбыл" : $"{killerName} → {victimName}";
             feed.Add(new FeedEntry { Text = text, Color = killer != null ? killer.Team.Value.ToColor() : Color.white, Time = Time.time });
             if (feed.Count > 6) feed.RemoveAt(0);
         }
@@ -84,14 +86,18 @@ namespace Christmas.UI
         void OnGUI()
         {
             EnsureStyles();
-            var local = HeroAvatar.Local;
-            if (local == null || local.Definition == null) return;
             float w = Screen.width;
             float h = Screen.height;
+            DrawMatch(w, h);
+            if (GameInput.ScoreboardHeld) DrawScoreboard(w, h);
+
+            var local = HeroAvatar.Local;
+            if (local == null || local.Definition == null) return;
 
             if (Time.time < hurtUntil) Box(new Rect(0, 0, w, h), new Color(0.8f, 0f, 0f, 0.18f));
 
             DrawFeed(w);
+            DrawGiftStatus(w, h, local);
 
             if (local.Health.IsDead.Value)
             {
@@ -107,6 +113,83 @@ namespace Christmas.UI
             DrawHealth(h, local);
             DrawAmmo(w, h, local);
             DrawAbilities(w, h, local);
+        }
+
+        void DrawMatch(float w, float h)
+        {
+            var match = MatchManager.Instance;
+            if (match == null) return;
+
+            Rect bar = new(w / 2 - 210, 10, 420, 52);
+            Box(bar, new Color(0f, 0f, 0f, 0.55f));
+            int seconds = Mathf.CeilToInt(match.PhaseRemaining);
+            string clock = $"{seconds / 60}:{seconds % 60:00}";
+            string middle = match.Phase.Value switch
+            {
+                MatchPhase.Warmup => "Разминка",
+                MatchPhase.Countdown => $"Раунд {match.Round.Value}",
+                MatchPhase.Playing => match.Overtime.Value ? $"Овертайм {clock}" : $"Раунд {match.Round.Value} · {clock}",
+                MatchPhase.RoundOver => "Раунд окончен",
+                _ => "Матч окончен",
+            };
+            var redStyle = new GUIStyle(big) { fontSize = 22, normal = { textColor = Team.Red.ToColor() } };
+            var blueStyle = new GUIStyle(big) { fontSize = 22, normal = { textColor = Team.Blue.ToColor() } };
+            GUI.Label(new Rect(bar.x + 8, bar.y + 4, 90, 28), $"{match.RedGifts.Value}", redStyle);
+            GUI.Label(new Rect(bar.xMax - 98, bar.y + 4, 90, 28), $"{match.BlueGifts.Value}", blueStyle);
+            GUI.Label(new Rect(bar.x, bar.y + 2, bar.width, 26), middle, center);
+            GUI.Label(new Rect(bar.x, bar.y + 26, bar.width, 22), $"Раунды  {match.RedRounds.Value} : {match.BlueRounds.Value}  · до {match.Rules.roundsToWin} побед", center);
+
+            string banner = match.Phase.Value switch
+            {
+                MatchPhase.Countdown => $"Раунд {match.Round.Value} начнётся через {seconds}",
+                MatchPhase.RoundOver => match.LastWinner.Value == Team.None ? "Ничья в раунде" : $"{match.LastWinner.Value.DisplayName()} выиграли раунд!",
+                MatchPhase.MatchOver => match.RedRounds.Value == match.BlueRounds.Value ? "Ничья!" : $"Победа: {(match.RedRounds.Value > match.BlueRounds.Value ? Team.Red : Team.Blue).DisplayName()}!",
+                MatchPhase.Warmup => "Разминка: выбери героя, матч скоро начнётся",
+                _ => null,
+            };
+            if (banner != null) GUI.Label(new Rect(0, h * 0.22f, w, 40), banner, big);
+
+            bool showHint = match.Phase.Value == MatchPhase.Warmup || match.Phase.Value == MatchPhase.Countdown
+                || (match.Phase.Value == MatchPhase.Playing && match.Round.Value == 1 && match.Rules.roundDuration - match.PhaseRemaining < 20f);
+            if (showHint)
+            {
+                Rect hint = new(w / 2 - 320, h * 0.22f + 44, 640, 60);
+                Box(hint, new Color(0f, 0f, 0f, 0.45f));
+                GUI.Label(hint, "Собирай подарки и неси их в круг своей команды. В круге соперника можно украсть подарок. Больше подарков к концу раунда — победа. ЛКМ — стрельба, Shift / E / Q — способности, Tab — таблица.", center);
+            }
+        }
+
+        void DrawGiftStatus(float w, float h, HeroAvatar local)
+        {
+            int carried = Gift.CountCarriedBy(local);
+            if (carried > 0) GUI.Label(new Rect(0, h - 150, w, 26), $"Несёшь подарков: {carried} / {local.Definition.giftCapacity} — беги в свой круг!", center);
+
+            var enemyZone = GiftZone.For(local.Team.Value.Opponent());
+            if (enemyZone != null && local.Health.IsAlive && enemyZone.Contains(local.transform.position) && Gift.CountInZone(enemyZone.team) > 0)
+                GUI.Label(new Rect(0, h - 175, w, 26), "Крадёшь подарок... стой в круге", center);
+        }
+
+        void DrawScoreboard(float w, float h)
+        {
+            Rect panel = new(w / 2 - 300, h / 2 - 160, 600, 320);
+            Box(panel, new Color(0f, 0f, 0f, 0.75f));
+            float y = panel.y + 10;
+            GUI.Label(new Rect(panel.x, y, panel.width, 26), "Игрок · Герой · Убийства / Смерти · Подарки", center);
+            y += 30;
+            foreach (var team in new[] { Team.Red, Team.Blue })
+            {
+                var style = new GUIStyle(center) { fontSize = 14, normal = { textColor = team.ToColor() } };
+                GUI.Label(new Rect(panel.x, y, panel.width, 24), team.DisplayName(), style);
+                y += 24;
+                foreach (var session in PlayerSession.All)
+                {
+                    if (session.Team.Value != team) continue;
+                    string hero = session.HasHero.Value ? session.Hero.Value.ToString() : "—";
+                    GUI.Label(new Rect(panel.x, y, panel.width, 22), $"{session.DisplayName}{(session.IsBot.Value ? " (бот)" : "")} · {hero} · {session.Kills.Value} / {session.Deaths.Value} · {session.GiftsDelivered.Value}", center);
+                    y += 22;
+                }
+                y += 10;
+            }
         }
 
         void DrawCrosshair(float w, float h, HeroAvatar local)

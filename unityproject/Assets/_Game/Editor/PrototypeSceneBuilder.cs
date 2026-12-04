@@ -62,12 +62,87 @@ namespace Christmas.EditorTools
 
             var sessionPrefab = BuildSessionPrefab();
             var avatarPrefab = BuildAvatarPrefab(roster, body, dark);
-            var prefabList = RegisterNetworkPrefabs(sessionPrefab, avatarPrefab.gameObject);
+            var giftPrefab = BuildGiftPrefab(body);
+            var matchPrefab = BuildMatchPrefab(giftPrefab);
+            var prefabList = RegisterNetworkPrefabs(sessionPrefab, avatarPrefab.gameObject, giftPrefab.gameObject, matchPrefab.gameObject);
+            matchPrefabForScene = matchPrefab;
 
             BuildScene(scene, settings, roster, sessionPrefab, avatarPrefab, prefabList, snow, cover, wood);
             ConfigurePlayer();
             AssetDatabase.SaveAssets();
             Debug.Log($"Prototype scene ready: {ScenePath}");
+        }
+
+        static MatchManager matchPrefabForScene;
+
+        static readonly Vector3[] GiftLayout =
+        {
+            new(-7f, 0f, 0f),
+            new(7f, 0f, 0f),
+            new(0f, 6.05f, 0f),
+            new(-20f, 0f, 10f),
+            new(20f, 0f, 10f),
+            new(-10f, 0f, 26f),
+            new(10f, 0f, 26f),
+            new(-31f, 0f, 19f),
+            new(31f, 0f, 19f),
+            new(-20f, 0f, -10f),
+            new(20f, 0f, -10f),
+            new(-10f, 0f, -26f),
+            new(10f, 0f, -26f),
+            new(-31f, 0f, -19f),
+            new(31f, 0f, -19f),
+        };
+
+        static Gift BuildGiftPrefab(Material body)
+        {
+            var root = new GameObject("Gift");
+            root.AddComponent<NetworkObject>();
+            var gift = root.AddComponent<Gift>();
+            var box = Primitive(PrimitiveType.Cube, "Box", root.transform, Vector3.zero, Vector3.one * 0.6f, body);
+            var ribbon = GetMaterial("M_Ribbon", new Color(1f, 0.85f, 0.3f), 0.6f);
+            Primitive(PrimitiveType.Cube, "RibbonX", root.transform, Vector3.zero, new Vector3(0.62f, 0.62f, 0.12f), ribbon);
+            Primitive(PrimitiveType.Cube, "RibbonZ", root.transform, Vector3.zero, new Vector3(0.12f, 0.62f, 0.62f), ribbon);
+            Primitive(PrimitiveType.Sphere, "Bow", root.transform, new Vector3(0f, 0.36f, 0f), new Vector3(0.3f, 0.15f, 0.3f), ribbon);
+            SetRef(gift, "boxRenderer", box.GetComponent<Renderer>());
+            return SavePrefab(root, $"{NetPrefabFolder}/Gift.prefab").GetComponent<Gift>();
+        }
+
+        static MatchManager BuildMatchPrefab(Gift giftPrefab)
+        {
+            var root = new GameObject("MatchManager");
+            root.AddComponent<NetworkObject>();
+            var match = root.AddComponent<MatchManager>();
+            SetRef(match, "rules", AssetDatabase.LoadAssetAtPath<GameRules>($"{DataRoot}/GameRules.asset"));
+            SetRef(match, "giftPrefab", giftPrefab);
+            return SavePrefab(root, $"{NetPrefabFolder}/MatchManager.prefab").GetComponent<MatchManager>();
+        }
+
+        static void BuildGameplayMarkers(Transform parent)
+        {
+            var glow = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/M_FxGlow.mat");
+            foreach (var team in new[] { Team.Red, Team.Blue })
+            {
+                float side = team == Team.Red ? -1f : 1f;
+                var zoneGo = new GameObject($"GiftZone_{team}");
+                zoneGo.transform.SetParent(parent, false);
+                zoneGo.transform.position = new Vector3(0f, 0f, 40f * side);
+                var zone = zoneGo.AddComponent<GiftZone>();
+                zone.team = team;
+                zone.radius = 4.5f;
+                var ring = Primitive(PrimitiveType.Cylinder, "Ring", zoneGo.transform, new Vector3(0f, 0.03f, 0f), new Vector3(zone.radius * 2f, 0.02f, zone.radius * 2f), glow);
+                ring.AddComponent<TeamTint>().team = team;
+            }
+
+            var gifts = new GameObject("GiftSpawnPoints").transform;
+            gifts.SetParent(parent, false);
+            foreach (var position in GiftLayout)
+            {
+                var point = new GameObject("GiftSpawn");
+                point.transform.SetParent(gifts, false);
+                point.transform.position = position;
+                point.AddComponent<GiftSpawnPoint>();
+            }
         }
 
         static GameObject BuildSessionPrefab()
@@ -175,11 +250,13 @@ namespace Christmas.EditorTools
                 }
             }
 
+            BuildGameplayMarkers(arena);
+
             var spawns = new GameObject("SpawnPoints").transform;
             for (int i = 0; i < 3; i++)
             {
-                SpawnPoint(spawns, Team.Red, new Vector3(-5f + i * 5f, 0.1f, -46f), 0f);
-                SpawnPoint(spawns, Team.Blue, new Vector3(-5f + i * 5f, 0.1f, 46f), 180f);
+                SpawnPoint(spawns, Team.Red, new Vector3(-5f + i * 5f, 0.1f, -49f), 0f);
+                SpawnPoint(spawns, Team.Blue, new Vector3(-5f + i * 5f, 0.1f, 49f), 180f);
             }
 
             var net = new GameObject("NetworkManager");
@@ -200,6 +277,7 @@ namespace Christmas.EditorTools
             SetRef(game.AddComponent<AvatarSpawner>(), "avatarPrefab", avatarPrefab);
             SetRef(game.AddComponent<RespawnController>(), "rules", AssetDatabase.LoadAssetAtPath<GameRules>($"{DataRoot}/GameRules.asset"));
             game.AddComponent<DebugHud>();
+            SetRef(game.AddComponent<MatchBootstrap>(), "matchPrefab", matchPrefabForScene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

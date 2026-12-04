@@ -68,7 +68,7 @@ namespace Christmas.Combat
             if (GameInput.FireHeld && !Blocked && !avatar.Abilities.BlocksWeapon) TryFire(AimSolver.LocalAimPoint(avatar, Stats.range));
         }
 
-        public bool CanAct() => avatar.Health.IsAlive && !avatar.Status.Stunned.Value;
+        public bool CanAct() => avatar.Health.IsAlive && !avatar.Status.Stunned.Value && !GameMode.MatchManager.CombatLocked;
 
         public bool TryFire(Vector3 aimPoint)
         {
