@@ -5,44 +5,78 @@ using UnityEngine;
 
 namespace Christmas.Heroes
 {
+    public enum MoveState : byte
+    {
+        Grounded,
+        Air,
+        Slide,
+        Dash,
+        Crouch,
+    }
+
     [RequireComponent(typeof(CharacterController))]
     public class HeroMotor : NetworkBehaviour
     {
+        [Header("Base")]
         [SerializeField] float gravity = -25f;
         [SerializeField] float acceleration = 60f;
+        [SerializeField] float groundFriction = 14f;
         [SerializeField] float airControl = 0.35f;
         [SerializeField] float externalDamping = 5f;
+
+        [Header("Dash")]
+        [SerializeField] float dashSpeed = 19f;
+        [SerializeField] float dashDuration = 0.18f;
+        [SerializeField] float dashCooldown = 1.4f;
+        [SerializeField] int airDashes = 1;
+
+        [Header("Slide")]
+        [SerializeField] float slideBoost = 1.55f;
+        [SerializeField] float slideFriction = 5f;
+        [SerializeField] float slideMinTime = 0.35f;
+        [SerializeField] float slideMaxTime = 1.1f;
+        [SerializeField] float slideCooldown = 0.5f;
+        [SerializeField] float slideJumpBoost = 1.12f;
+
+        [Header("Crouch")]
+        [SerializeField] float crouchSpeedMultiplier = 0.5f;
+        [SerializeField] float standingHeight = 1.8f;
+        [SerializeField] float crouchHeight = 1.05f;
+
+        public readonly NetworkVariable<MoveState> State = new(MoveState.Grounded, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        static readonly RaycastHit[] CeilingHits = new RaycastHit[8];
 
         CharacterController controller;
         HeroAvatar avatar;
         NetworkTransform networkTransform;
         Vector3 planarVelocity;
+        Vector3 externalVelocity;
+        float verticalVelocity;
         Vector3 pullTarget;
         float pullSpeed;
         float pullEndTime;
-        Vector3 externalVelocity;
-        float verticalVelocity;
+        float dashEndTime;
+        float nextDashTime;
+        int airDashesLeft;
+        float slideStartTime;
+        float slideEndTime;
+        float nextSlideTime;
+        bool sliding;
+        bool crouching;
+        bool wasGrounded;
 
         public float SpeedMultiplier { get; set; } = 1f;
         public bool CanMove { get; set; } = true;
         public Vector2 BotMoveInput { get; set; }
         public float BotYaw { get; set; }
         public bool BotJump { get; set; }
+        public bool BotDash { get; set; }
+        public bool BotCrouch { get; set; }
         public bool IsGrounded => controller.isGrounded;
         public Vector3 Velocity => planarVelocity + externalVelocity + Vector3.up * verticalVelocity;
-
-        void Awake()
-        {
-            controller = GetComponent<CharacterController>();
-            avatar = GetComponent<HeroAvatar>();
-            networkTransform = GetComponent<NetworkTransform>();
-        }
-
-        void Update()
-        {
-            if (!IsSpawned || !IsOwner) return;
-            Simulate(Time.deltaTime);
-        }
+        public float DashCooldownFraction => dashCooldown > 0f ? Mathf.Clamp01((nextDashTime - Time.time) / dashCooldown) : 0f;
+        public bool DashReady => Time.time >= nextDashTime && (controller.isGrounded || airDashesLeft > 0);
 
         bool Mobile => CanMove && avatar.Health.IsAlive && !avatar.Status.Stunned.Value && !GameMode.MatchManager.MovementLocked;
 
@@ -55,49 +89,206 @@ namespace Christmas.Heroes
             }
         }
 
-        public void StartPull(Vector3 target, float speed, float maxTime)
+        void Awake()
         {
-            pullTarget = target;
-            pullSpeed = speed;
-            pullEndTime = Time.time + maxTime;
-            verticalVelocity = 0f;
+            controller = GetComponent<CharacterController>();
+            avatar = GetComponent<HeroAvatar>();
+            networkTransform = GetComponent<NetworkTransform>();
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            State.OnValueChanged += OnStateChanged;
+            ApplyHeight(State.Value);
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            State.OnValueChanged -= OnStateChanged;
+        }
+
+        void OnStateChanged(MoveState previous, MoveState current)
+        {
+            if (!IsOwner) ApplyHeight(current);
+        }
+
+        void Update()
+        {
+            if (!IsSpawned || !IsOwner) return;
+            Simulate(Time.deltaTime);
         }
 
         void Simulate(float dt)
         {
             if (!controller.enabled) return;
-            ReadIntent(out float yaw, out Vector2 move, out bool jump);
+            ReadIntent(out float yaw, out Vector2 move, out bool jump, out bool dash, out bool crouch);
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            if (Time.time < pullEndTime && SimulatePull(dt)) return;
-
-            var definition = avatar.Definition;
-            float speed = (definition != null ? definition.moveSpeed : 5f) * EffectiveSpeedMultiplier;
-            Vector3 wish = transform.rotation * new Vector3(move.x, 0f, move.y);
-            wish = Vector3.ClampMagnitude(wish, 1f) * speed;
-
-            float accel = controller.isGrounded ? acceleration : acceleration * airControl;
-            planarVelocity = Vector3.MoveTowards(planarVelocity, wish, accel * dt);
-
-            if (controller.isGrounded)
+            if (Time.time < pullEndTime && SimulatePull(dt))
             {
-                if (verticalVelocity < 0f) verticalVelocity = -2f;
-                if (jump) verticalVelocity = Mathf.Sqrt(2f * -gravity * (definition != null ? definition.jumpHeight : 1.2f));
+                Publish(MoveState.Air);
+                return;
             }
 
-            verticalVelocity += gravity * dt;
+            bool grounded = controller.isGrounded;
+            if (grounded && !wasGrounded) airDashesLeft = airDashes;
+            wasGrounded = grounded;
+
+            var definition = avatar.Definition;
+            float baseSpeed = (definition != null ? definition.moveSpeed : 5f) * EffectiveSpeedMultiplier;
+            Vector3 wishDir = Vector3.ClampMagnitude(transform.rotation * new Vector3(move.x, 0f, move.y), 1f);
+
+            if (dash) TryDash(wishDir, grounded);
+            bool dashing = Time.time < dashEndTime;
+
+            UpdateSlideAndCrouch(grounded, crouch, wishDir, baseSpeed, dashing);
+
+            if (dashing)
+            {
+                verticalVelocity = 0f;
+            }
+            else if (sliding)
+            {
+                planarVelocity = Vector3.MoveTowards(planarVelocity, Vector3.zero, slideFriction * dt);
+                if (wishDir.sqrMagnitude > 0.01f)
+                    planarVelocity = Vector3.RotateTowards(planarVelocity, wishDir * planarVelocity.magnitude, 1.2f * dt, 0f);
+            }
+            else
+            {
+                float speed = baseSpeed * (crouching ? crouchSpeedMultiplier : 1f);
+                Vector3 wish = wishDir * speed;
+                if (grounded)
+                {
+                    bool overspeed = planarVelocity.magnitude > speed + 0.1f;
+                    planarVelocity = Vector3.MoveTowards(planarVelocity, wish, (overspeed ? groundFriction : acceleration) * dt);
+                }
+                else
+                {
+                    Vector3 target = wish.sqrMagnitude < 0.01f ? planarVelocity
+                        : planarVelocity.magnitude > speed ? wish.normalized * planarVelocity.magnitude
+                        : wish;
+                    planarVelocity = Vector3.MoveTowards(planarVelocity, target, acceleration * airControl * dt);
+                }
+            }
+
+            if (grounded && !dashing)
+            {
+                if (verticalVelocity < 0f) verticalVelocity = -2f;
+                if (jump) Jump(definition);
+            }
+
+            if (!dashing) verticalVelocity += gravity * dt;
             externalVelocity = Vector3.Lerp(externalVelocity, Vector3.zero, 1f - Mathf.Exp(-externalDamping * dt));
             controller.Move(Velocity * dt);
+
+            Publish(dashing ? MoveState.Dash
+                : sliding ? MoveState.Slide
+                : !controller.isGrounded ? MoveState.Air
+                : crouching ? MoveState.Crouch
+                : MoveState.Grounded);
         }
 
-        void ReadIntent(out float yaw, out Vector2 move, out bool jump)
+        void TryDash(Vector3 wishDir, bool grounded)
+        {
+            if (Time.time < nextDashTime) return;
+            if (!grounded)
+            {
+                if (airDashesLeft <= 0) return;
+                airDashesLeft--;
+            }
+            Vector3 dir = wishDir.sqrMagnitude > 0.01f ? wishDir.normalized : transform.forward;
+            float carried = Vector3.Dot(planarVelocity, dir);
+            planarVelocity = dir * Mathf.Max(dashSpeed, carried);
+            dashEndTime = Time.time + dashDuration;
+            nextDashTime = Time.time + dashCooldown;
+            EndSlide();
+        }
+
+        void UpdateSlideAndCrouch(bool grounded, bool crouch, Vector3 wishDir, float baseSpeed, bool dashing)
+        {
+            float horizontalSpeed = planarVelocity.magnitude;
+
+            if (sliding)
+            {
+                float elapsed = Time.time - slideStartTime;
+                bool expired = Time.time > slideEndTime;
+                bool released = !crouch && elapsed > slideMinTime;
+                bool slow = horizontalSpeed < baseSpeed * 0.55f && elapsed > slideMinTime;
+                if (expired || released || slow || !grounded) EndSlide();
+            }
+            else if (crouch && grounded && !dashing && Time.time >= nextSlideTime && horizontalSpeed > baseSpeed * 0.6f)
+            {
+                sliding = true;
+                slideStartTime = Time.time;
+                slideEndTime = Time.time + slideMaxTime;
+                Vector3 dir = horizontalSpeed > 0.1f ? planarVelocity.normalized : wishDir.sqrMagnitude > 0.01f ? wishDir : transform.forward;
+                planarVelocity = dir * Mathf.Max(horizontalSpeed, baseSpeed * slideBoost);
+            }
+
+            crouching = !sliding && crouch && grounded;
+            ApplyHeight(sliding || crouching ? MoveState.Crouch : MoveState.Grounded);
+        }
+
+        void EndSlide()
+        {
+            if (!sliding) return;
+            sliding = false;
+            nextSlideTime = Time.time + slideCooldown;
+        }
+
+        void Jump(HeroDefinition definition)
+        {
+            float height = definition != null ? definition.jumpHeight : 1.2f;
+            verticalVelocity = Mathf.Sqrt(2f * -gravity * height);
+            if (sliding)
+            {
+                planarVelocity *= slideJumpBoost;
+                EndSlide();
+            }
+            crouching = false;
+        }
+
+        void ApplyHeight(MoveState state)
+        {
+            bool low = state is MoveState.Slide or MoveState.Crouch;
+            float height = low ? crouchHeight : standingHeight;
+            if (Mathf.Approximately(controller.height, height)) return;
+            if (!low && IsOwner && CeilingBlocked()) return;
+
+            controller.height = height;
+            controller.center = new Vector3(0f, height * 0.5f, 0f);
+            var model = avatar.ModelRoot;
+            if (model != null && avatar.Abilities.State.Value != HeroState.Snowdrift)
+                model.localScale = new Vector3(1f, low ? crouchHeight / standingHeight : 1f, 1f);
+        }
+
+        bool CeilingBlocked()
+        {
+            Vector3 origin = transform.position + Vector3.up * crouchHeight * 0.5f;
+            int count = Physics.SphereCastNonAlloc(origin, controller.radius * 0.9f, Vector3.up, CeilingHits, standingHeight - crouchHeight * 0.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (!CeilingHits[i].collider.transform.IsChildOf(transform)) return true;
+            }
+            return false;
+        }
+
+        void Publish(MoveState state)
+        {
+            if (State.Value != state) State.Value = state;
+        }
+
+        void ReadIntent(out float yaw, out Vector2 move, out bool jump, out bool dash, out bool crouch)
         {
             if (avatar.IsBot.Value)
             {
                 yaw = BotYaw;
                 move = Mobile ? BotMoveInput : Vector2.zero;
                 jump = Mobile && BotJump;
+                dash = Mobile && BotDash;
+                crouch = Mobile && BotCrouch;
                 BotJump = false;
+                BotDash = false;
                 return;
             }
 
@@ -105,6 +296,8 @@ namespace Christmas.Heroes
             yaw = cam != null ? cam.Yaw : transform.eulerAngles.y;
             move = Mobile ? GameInput.Move : Vector2.zero;
             jump = Mobile && GameInput.JumpPressed;
+            dash = Mobile && GameInput.DashPressed;
+            crouch = Mobile && GameInput.CrouchHeld;
         }
 
         bool SimulatePull(float dt)
@@ -113,14 +306,22 @@ namespace Christmas.Heroes
             if (toTarget.magnitude < 1.2f || !Mobile)
             {
                 pullEndTime = 0f;
-                planarVelocity = new Vector3(toTarget.x, 0f, toTarget.z).normalized * 3f;
-                verticalVelocity = 4f;
+                planarVelocity = new Vector3(toTarget.x, 0f, toTarget.z).normalized * 4f;
+                verticalVelocity = 5f;
                 return false;
             }
-            Vector3 velocity = toTarget.normalized * pullSpeed;
-            var flags = controller.Move(velocity * dt);
+            var flags = controller.Move(toTarget.normalized * pullSpeed * dt);
             if ((flags & CollisionFlags.Sides) != 0 && toTarget.magnitude < 3f) pullEndTime = 0f;
             return true;
+        }
+
+        public void StartPull(Vector3 target, float speed, float maxTime)
+        {
+            pullTarget = target;
+            pullSpeed = speed;
+            pullEndTime = Time.time + maxTime;
+            verticalVelocity = 0f;
+            EndSlide();
         }
 
         public void AddImpulse(Vector3 impulse)
@@ -137,9 +338,11 @@ namespace Christmas.Heroes
             bool wasEnabled = controller.enabled;
             controller.enabled = false;
             pullEndTime = 0f;
+            dashEndTime = 0f;
             planarVelocity = Vector3.zero;
             externalVelocity = Vector3.zero;
             verticalVelocity = 0f;
+            EndSlide();
 
             if (networkTransform != null && networkTransform.CanCommitToTransform)
                 networkTransform.Teleport(position, rotation, transform.localScale);

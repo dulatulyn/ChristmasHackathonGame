@@ -156,7 +156,7 @@ namespace Christmas.UI
             {
                 Rect hint = new(w / 2 - 320, h * 0.22f + 44, 640, 60);
                 Box(hint, new Color(0f, 0f, 0f, 0.45f));
-                GUI.Label(hint, "Собирай подарки и неси их в круг своей команды. В круге соперника можно украсть подарок. Больше подарков к концу раунда — победа. ЛКМ — стрельба, Shift / E / Q — способности, Tab — таблица.", center);
+                GUI.Label(hint, "Собирай подарки и неси их в круг своей команды. В круге соперника можно украсть подарок. Больше подарков к концу раунда — победа. ЛКМ — стрельба, R — перезарядка, Shift — рывок, Ctrl/C — подкат, E / F / Q — способности, Tab — таблица.", center);
             }
         }
 
@@ -239,7 +239,7 @@ namespace Christmas.UI
         {
             var abilities = local.Abilities;
             var def = local.Definition;
-            string[] keys = { "Shift", "E", "Q" };
+            string[] keys = { "E", "F", "Q" };
             AbilitySlot[] slots = { AbilitySlot.Ability1, AbilitySlot.Ability2, AbilitySlot.Ultimate };
             float size = 74f;
             float x0 = w / 2 - (size * 3 + 16) / 2;

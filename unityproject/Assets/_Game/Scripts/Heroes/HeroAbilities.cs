@@ -174,6 +174,11 @@ namespace Christmas.Heroes
             ServerActivate(slot, origin, aimPoint);
         }
 
+        public void ServerSetBeamTarget(Vector3 point)
+        {
+            if (IsOwner) BeamTarget.Value = point;
+        }
+
         public void ServerAddUltCharge(float amount)
         {
             if (!IsServer || amount <= 0f || InState) return;

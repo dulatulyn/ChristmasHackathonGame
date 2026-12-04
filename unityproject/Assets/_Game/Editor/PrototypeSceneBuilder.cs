@@ -1,4 +1,6 @@
+using Christmas.Bots;
 using Christmas.Combat;
+using Unity.AI.Navigation;
 using Christmas.Core;
 using Christmas.GameMode;
 using Christmas.Heroes;
@@ -74,6 +76,7 @@ namespace Christmas.EditorTools
         }
 
         static MatchManager matchPrefabForScene;
+        static NavMeshSurface navMeshForScene;
 
         static readonly Vector3[] GiftLayout =
         {
@@ -179,6 +182,7 @@ namespace Christmas.EditorTools
             root.AddComponent<StatusEffects>();
             root.AddComponent<HeroWeapon>();
             root.AddComponent<HeroAbilities>();
+            root.AddComponent<BotBrain>();
 
             var model = new GameObject("Model").transform;
             model.SetParent(root.transform, false);
@@ -236,7 +240,11 @@ namespace Christmas.EditorTools
 
             var arena = new GameObject("Arena").transform;
             Primitive(PrimitiveType.Plane, "Ground", arena, Vector3.zero, new Vector3(8f, 1f, 11f), snow, true);
-            Primitive(PrimitiveType.Plane, "OuterGround", arena, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 1f, 60f), snow);
+            Primitive(PrimitiveType.Plane, "OuterGround", null, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 1f, 60f), snow);
+            var surface = arena.gameObject.AddComponent<NavMeshSurface>();
+            surface.collectObjects = CollectObjects.Children;
+            surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
+            navMeshForScene = surface;
             Block(arena, "WallNorth", new Vector3(0f, 2f, 55f), new Vector3(80f, 4f, 1f), cover);
             Block(arena, "WallSouth", new Vector3(0f, 2f, -55f), new Vector3(80f, 4f, 1f), cover);
             Block(arena, "WallEast", new Vector3(40f, 2f, 0f), new Vector3(1f, 4f, 110f), cover);
@@ -279,6 +287,9 @@ namespace Christmas.EditorTools
             SetRef(game.AddComponent<RespawnController>(), "rules", AssetDatabase.LoadAssetAtPath<GameRules>($"{DataRoot}/GameRules.asset"));
             game.AddComponent<DebugHud>();
             SetRef(game.AddComponent<MatchBootstrap>(), "matchPrefab", matchPrefabForScene);
+            var bots = game.AddComponent<BotManager>();
+            SetRef(bots, "rules", AssetDatabase.LoadAssetAtPath<GameRules>($"{DataRoot}/GameRules.asset"));
+            SetRef(bots, "navMesh", navMeshForScene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

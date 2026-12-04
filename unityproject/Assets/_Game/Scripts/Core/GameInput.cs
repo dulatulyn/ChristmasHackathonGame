@@ -9,6 +9,8 @@ namespace Christmas.Core
         static InputAction look;
         static InputAction fire;
         static InputAction jump;
+        static InputAction dash;
+        static InputAction crouch;
         static InputAction ability1;
         static InputAction ability2;
         static InputAction ultimate;
@@ -24,6 +26,8 @@ namespace Christmas.Core
         public static bool FireHeld => Gameplay && fire.IsPressed();
         public static bool FirePressed => Gameplay && fire.WasPressedThisFrame();
         public static bool JumpPressed => Gameplay && jump.WasPressedThisFrame();
+        public static bool DashPressed => Gameplay && dash.WasPressedThisFrame();
+        public static bool CrouchHeld => Gameplay && crouch.IsPressed();
         public static bool Ability1Pressed => Gameplay && ability1.WasPressedThisFrame();
         public static bool Ability2Pressed => Gameplay && ability2.WasPressedThisFrame();
         public static bool UltimatePressed => Gameplay && ultimate.WasPressedThisFrame();
@@ -55,14 +59,17 @@ namespace Christmas.Core
             look = new InputAction("Look", InputActionType.Value, "<Mouse>/delta");
             fire = Button("Fire", "<Mouse>/leftButton", "<Gamepad>/rightTrigger");
             jump = Button("Jump", "<Keyboard>/space", "<Gamepad>/buttonSouth");
-            ability1 = Button("Ability1", "<Keyboard>/leftShift", "<Gamepad>/leftShoulder");
-            ability2 = Button("Ability2", "<Keyboard>/e", "<Gamepad>/rightShoulder");
+            dash = Button("Dash", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress");
+            crouch = Button("Crouch", "<Keyboard>/leftCtrl", "<Gamepad>/buttonEast");
+            crouch.AddBinding("<Keyboard>/c");
+            ability1 = Button("Ability1", "<Keyboard>/e", "<Gamepad>/leftShoulder");
+            ability2 = Button("Ability2", "<Keyboard>/f", "<Gamepad>/rightShoulder");
             ultimate = Button("Ultimate", "<Keyboard>/q", "<Gamepad>/buttonNorth");
             reload = Button("Reload", "<Keyboard>/r", "<Gamepad>/buttonWest");
             menu = Button("Menu", "<Keyboard>/escape", "<Gamepad>/start");
             scoreboard = Button("Scoreboard", "<Keyboard>/tab", "<Gamepad>/select");
 
-            foreach (var action in new[] { move, look, fire, jump, ability1, ability2, ultimate, reload, menu, scoreboard })
+            foreach (var action in new[] { move, look, fire, jump, dash, crouch, ability1, ability2, ultimate, reload, menu, scoreboard })
             {
                 action.Enable();
             }

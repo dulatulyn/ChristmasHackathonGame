@@ -108,6 +108,7 @@ GameObject:
   - component: {fileID: 5266815813803669341}
   - component: {fileID: 2869364793342549962}
   - component: {fileID: 4953066761981248431}
+  - component: {fileID: 4474509030692885237}
   m_Layer: 0
   m_Name: HeroAvatar
   m_TagString: Untagged
@@ -246,8 +247,22 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   gravity: -25
   acceleration: 60
+  groundFriction: 14
   airControl: 0.35
   externalDamping: 5
+  dashSpeed: 19
+  dashDuration: 0.18
+  dashCooldown: 1.4
+  airDashes: 1
+  slideBoost: 1.55
+  slideFriction: 5
+  slideMinTime: 0.35
+  slideMaxTime: 1.1
+  slideCooldown: 0.5
+  slideJumpBoost: 1.12
+  crouchSpeedMultiplier: 0.5
+  standingHeight: 1.8
+  crouchHeight: 1.05
 --- !u!114 &1299956344661276530
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -318,6 +333,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f6a33bc89e6942e5ac48b487b505904, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Christmas.Heroes.HeroAbilities
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &4474509030692885237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3925777583162464904}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ac2dda18d8724caa80455b7ff81b227, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Christmas.Bots.BotBrain
   ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &4492054263620518564
 GameObject:

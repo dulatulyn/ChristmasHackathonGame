@@ -75,7 +75,6 @@ namespace Christmas.GameMode
                 Vector3 home = points[i].transform.position;
                 var gift = Instantiate(giftPrefab, home, Quaternion.identity);
                 gift.HomePosition = home;
-                gift.RestPosition.Value = home;
                 gift.NetworkObject.Spawn(true);
             }
         }

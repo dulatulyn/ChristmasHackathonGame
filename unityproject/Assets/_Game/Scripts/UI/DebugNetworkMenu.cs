@@ -107,7 +107,7 @@ namespace Christmas.UI
                 SaveNickname();
                 status = launcher.StartClient(address) ? string.Empty : "Не удалось начать подключение";
             }
-            if (GUILayout.Button("Хост: сервер + игрок", GUILayout.Height(32)))
+            if (GUILayout.Button("Играть с ботами", GUILayout.Height(40)))
             {
                 SaveNickname();
                 status = launcher.StartHost() ? string.Empty : "Не удалось запустить хост";

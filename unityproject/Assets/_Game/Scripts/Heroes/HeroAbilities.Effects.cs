@@ -25,8 +25,8 @@ namespace Christmas.Heroes
                     return true;
 
                 case (HeroId.SnowMaiden, AbilitySlot.Ability2):
-                    var cam = ThirdPersonCamera.Instance;
-                    Ray ray = cam != null ? cam.AimRay : new Ray(origin, avatar.transform.forward);
+                    var cam = avatar.IsBot.Value ? null : ThirdPersonCamera.Instance;
+                    Ray ray = cam != null ? cam.AimRay : new Ray(origin, (aimPoint - origin).normalized);
                     float reach = stats.range + (cam != null ? Vector3.Distance(cam.transform.position, origin) : 0f);
                     if (!CombatUtil.Raycast(ray.origin, ray.direction, reach, avatar, out var hit)) return false;
                     if (Vector3.Distance(origin, hit.point) > stats.range) return false;

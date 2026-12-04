@@ -56,6 +56,7 @@ namespace Christmas.GameMode
 
         public override void OnNetworkSpawn()
         {
+            if (IsServer) RestPosition.Value = HomePosition;
             All.Add(this);
             if (boxRenderer != null) CombatFx.Tint(boxRenderer, Palette[(int)(NetworkObjectId % (ulong)Palette.Length)]);
             transform.position = RestPosition.Value;
