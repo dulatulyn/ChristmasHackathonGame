@@ -27,7 +27,11 @@ namespace Christmas.Bots
         public static BotManager Instance { get; private set; }
         public bool Enabled { get; set; } = true;
 
-        void Awake() => Instance = this;
+        void Awake()
+        {
+            Instance = this;
+            if (CommandLine.Has("-nobots")) Enabled = false;
+        }
 
         void Update()
         {
