@@ -67,7 +67,7 @@ namespace Christmas.EditorTools
             return hero;
         }
 
-        static T LoadOrCreate<T>(string path) where T : ScriptableObject
+        internal static T LoadOrCreate<T>(string path) where T : ScriptableObject
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset != null) return asset;
@@ -76,7 +76,7 @@ namespace Christmas.EditorTools
             return asset;
         }
 
-        static void EnsureFolder(string path)
+        internal static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
             string parent = System.IO.Path.GetDirectoryName(path)?.Replace('\\', '/');

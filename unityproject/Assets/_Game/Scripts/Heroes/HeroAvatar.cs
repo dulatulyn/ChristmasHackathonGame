@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using Christmas.Core;
+using Christmas.Net;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace Christmas.Heroes
+{
+    public class HeroAvatar : NetworkBehaviour
+    {
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+        public static readonly List<HeroAvatar> All = new();
+        public static HeroAvatar Local { get; private set; }
+        public static event Action<HeroAvatar> LocalChanged;
+
+        [SerializeField] HeroRoster roster;
+        [SerializeField] Renderer[] tintedRenderers;
+        [SerializeField] Renderer teamMarker;
+        [SerializeField] Transform aimOrigin;
+
+        public readonly NetworkVariable<HeroId> Hero = new();
+        public readonly NetworkVariable<Team> Team = new();
+        public readonly NetworkVariable<bool> IsBot = new();
+        public readonly NetworkVariable<NetworkObjectReference> Session = new();
+
+        public HeroDefinition Definition { get; private set; }
+        public HeroMotor Motor { get; private set; }
+        public Transform AimOrigin => aimOrigin != null ? aimOrigin : transform;
+        public bool IsLocalHuman => IsOwner && !IsBot.Value;
+
+        void Awake()
+        {
+            Motor = GetComponent<HeroMotor>();
+        }
+
+        PlayerSession pendingSession;
+
+        public void ServerSetup(PlayerSession session) => pendingSession = session;
+
+        public override void OnNetworkSpawn()
+        {
+            if (IsServer && pendingSession != null)
+            {
+                Hero.Value = pendingSession.Hero.Value;
+                Team.Value = pendingSession.Team.Value;
+                IsBot.Value = pendingSession.IsBot.Value;
+                Session.Value = pendingSession.NetworkObject;
+                pendingSession = null;
+            }
+
+            Hero.OnValueChanged += OnLookChanged;
+            Team.OnValueChanged += OnTeamChanged;
+            RefreshDefinition();
+            All.Add(this);
+
+            if (IsLocalHuman)
+            {
+                Local = this;
+                if (ThirdPersonCamera.Instance != null) ThirdPersonCamera.Instance.SnapBehind(transform);
+                LocalChanged?.Invoke(this);
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            Hero.OnValueChanged -= OnLookChanged;
+            Team.OnValueChanged -= OnTeamChanged;
+            All.Remove(this);
+            if (Local != this) return;
+            Local = null;
+            if (ThirdPersonCamera.Instance != null) ThirdPersonCamera.Instance.Target = null;
+            LocalChanged?.Invoke(null);
+        }
+
+        public bool TryGetSession(out PlayerSession session)
+        {
+            session = null;
+            return Session.Value.TryGet(out var networkObject) && networkObject.TryGetComponent(out session);
+        }
+
+        public void ServerTeleport(Vector3 position, Quaternion rotation) => TeleportRpc(position, rotation);
+
+        [Rpc(SendTo.Owner)]
+        void TeleportRpc(Vector3 position, Quaternion rotation) => Motor.Teleport(position, rotation);
+
+        void OnLookChanged(HeroId previous, HeroId current) => RefreshDefinition();
+
+        void OnTeamChanged(Team previous, Team current) => ApplyLook();
+
+        void RefreshDefinition()
+        {
+            Definition = roster != null ? roster.Get(Hero.Value) : null;
+            ApplyLook();
+        }
+
+        void ApplyLook()
+        {
+            var block = new MaterialPropertyBlock();
+            if (Definition != null)
+            {
+                block.SetColor(BaseColorId, Definition.color);
+                foreach (var target in tintedRenderers)
+                {
+                    if (target != null) target.SetPropertyBlock(block);
+                }
+            }
+
+            if (teamMarker != null)
+            {
+                block.SetColor(BaseColorId, Team.Value.ToColor());
+                teamMarker.SetPropertyBlock(block);
+            }
+        }
+    }
+}
