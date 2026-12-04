@@ -61,7 +61,7 @@ MonoBehaviour:
       ru: "\u0411\u0440\u043E\u0441\u0430\u0435\u0442 \u0448\u0438\u0448\u043A\u0438, \u0432\u043E\u043A\u0440\u0443\u0433 \u043D\u0438\u0445 \u0437\u043E\u043D\u0430 \u043B\u0435\u0447\u0435\u043D\u0438\u044F"
       kk: 
       en: Throws pinecones that create a healing zone
-    cooldown: 12
+    cooldown: 9.5
     damage: 0
     healPerSecond: 30
     lifesteal: 0
@@ -84,7 +84,7 @@ MonoBehaviour:
       ru: "\u0412\u0441\u043F\u044B\u0448\u043A\u0430 \u0432 \u043F\u0440\u0438\u0446\u0435\u043B, \u043E\u0433\u043B\u0443\u0448\u0430\u0435\u0442 \u0442\u0435\u0445, \u0432 \u043A\u043E\u0433\u043E \u043F\u043E\u043F\u0430\u043B\u0430"
       kk: 
       en: A flash where she aims that stuns whoever it hits
-    cooldown: 10
+    cooldown: 8
     damage: 20
     healPerSecond: 0
     lifesteal: 0
@@ -122,4 +122,4 @@ MonoBehaviour:
     statusDuration: 0
     instantKillChance: 0
   ultChargeRequired: 1000
-  ultChargePerSecond: 3
+  ultChargePerSecond: 25

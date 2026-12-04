@@ -40,7 +40,7 @@ namespace Christmas.Heroes
 
         [Header("Ultimate Charge")]
         [Min(1)] public float ultChargeRequired = 1000f;
-        [Min(0)] public float ultChargePerSecond = 3f;
+        [Min(0)] public float ultChargePerSecond = 25f;
 
         public AbilityStats GetAbility(AbilitySlot slot) => slot switch
         {

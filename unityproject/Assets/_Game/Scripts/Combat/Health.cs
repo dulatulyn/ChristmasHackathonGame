@@ -58,11 +58,7 @@ namespace Christmas.Combat
             Current.Value -= amount;
             if (!selfHit) LastAttacker = attacker;
 
-            if (attacker != null && !selfHit)
-            {
-                attacker.Abilities.ServerAddUltCharge(amount);
-                if (info.Lifesteal > 0f) attacker.Health.ServerHeal(amount * info.Lifesteal, null);
-            }
+            if (attacker != null && !selfHit && info.Lifesteal > 0f) attacker.Health.ServerHeal(amount * info.Lifesteal, null);
 
             if (info.Knockback > 0f)
             {
@@ -85,7 +81,6 @@ namespace Christmas.Combat
             float healed = Mathf.Min(amount, Max - Current.Value);
             if (healed <= 0f) return;
             Current.Value += healed;
-            if (healer != null && healer != avatar) healer.Abilities.ServerAddUltCharge(healed);
         }
 
         public void ServerKill(HeroAvatar killer)

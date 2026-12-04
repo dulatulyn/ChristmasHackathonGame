@@ -61,7 +61,7 @@ MonoBehaviour:
       ru: "\u0412\u0437\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043F\u043E\u0434 \u0441\u043E\u0431\u043E\u0439 \u0438 \u043B\u0435\u0442\u0438\u0442 \u0442\u0443\u0434\u0430, \u043A\u0443\u0434\u0430 \u0441\u043C\u043E\u0442\u0440\u0438\u0442"
       kk: 
       en: Explodes beneath himself and launches where he looks
-    cooldown: 8
+    cooldown: 6.5
     damage: 40
     healPerSecond: 0
     lifesteal: 0
@@ -84,7 +84,7 @@ MonoBehaviour:
       ru: "\u0420\u0430\u0441\u0442\u0435\u043A\u0430\u0435\u0442\u0441\u044F \u043F\u043E \u043F\u043E\u043B\u0443 \u0438 \u0431\u044B\u0441\u0442\u0440\u043E \u043F\u043E\u043B\u0437\u0451\u0442"
       kk: 
       en: Melts into the floor and slides fast
-    cooldown: 10
+    cooldown: 8
     damage: 0
     healPerSecond: 0
     lifesteal: 0
@@ -122,4 +122,4 @@ MonoBehaviour:
     statusDuration: 0
     instantKillChance: 0
   ultChargeRequired: 1000
-  ultChargePerSecond: 3
+  ultChargePerSecond: 25

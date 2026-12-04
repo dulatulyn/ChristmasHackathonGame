@@ -4,6 +4,8 @@ Shader "Christmas/SnowLit"
     {
         _BaseColor ("Base Color", Color) = (1, 1, 1, 1)
         _BaseMap ("Base Map", 2D) = "white" {}
+        _Triplanar ("Triplanar (0/1)", Float) = 0
+        _TileSize ("Tile Size (m)", Float) = 2
         _SnowColor ("Snow Color", Color) = (0.95, 0.97, 1, 1)
         _SnowAmount ("Snow Amount", Range(0, 1)) = 0.45
         _SnowSharpness ("Snow Sharpness", Range(1, 30)) = 10
@@ -28,6 +30,8 @@ Shader "Christmas/SnowLit"
             float _SnowNoiseScale;
             float _Sparkle;
             float4 _ShadeColor;
+            float _Triplanar;
+            float _TileSize;
         CBUFFER_END
         ENDHLSL
 
@@ -97,7 +101,21 @@ Shader "Christmas/SnowLit"
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 normal = normalize(input.normalWS);
-                half3 baseColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
+                half3 baseColor;
+                if (_Triplanar > 0.5)
+                {
+                    float3 weights = pow(abs(normal), 4.0);
+                    weights /= max(weights.x + weights.y + weights.z, 0.0001);
+                    float3 p = input.positionWS / max(_TileSize, 0.01);
+                    half3 x = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, p.zy).rgb;
+                    half3 y = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, p.xz).rgb;
+                    half3 z = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, p.xy).rgb;
+                    baseColor = (x * weights.x + y * weights.y + z * weights.z) * _BaseColor.rgb;
+                }
+                else
+                {
+                    baseColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
+                }
 
                 float noise = Noise(input.positionWS * _SnowNoiseScale) * 0.65 + Noise(input.positionWS * _SnowNoiseScale * 3.1) * 0.35;
                 float snowMask = saturate((normal.y - (1.0 - _SnowAmount) + (noise - 0.5) * 0.4) * _SnowSharpness);

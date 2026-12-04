@@ -579,7 +579,7 @@ namespace Christmas.UI
 
                 ui.Cooldown.fillAmount = active ? 0f : fraction;
                 ui.Timer.text = active ? $"{abil.StateRemaining:0.0}"
-                    : ult ? (ready ? "" : $"{Mathf.FloorToInt(abil.UltFraction * 100f)}%")
+                    : ult ? (ready ? "" : $"{Mathf.CeilToInt(abil.UltSecondsLeft)}")
                     : (ready ? "" : $"{abil.CooldownRemaining(slot):0}");
                 ui.Ring.fillAmount = ult ? abil.UltFraction : ready ? 1f : 1f - fraction;
                 ui.Ring.color = ult && ready ? Color.Lerp(UiKit.Gold, Color.white, Mathf.PingPong(Time.time * 2f, 1f)) : ready ? UiKit.Gold : new Color(1f, 1f, 1f, 0.35f);

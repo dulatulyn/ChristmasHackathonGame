@@ -20,9 +20,13 @@ namespace Christmas.EditorTools
         const string XmasTree = ThirdParty + "/100Avatars/100Avatars_096_XmasTree.fbx";
         const string Snowy = ThirdParty + "/100Avatars/100Avatars_097_Snowy.fbx";
         const string SaintClaus = ThirdParty + "/100Avatars/100Avatars_100_SaintClaus.fbx";
+        const string HatchSanta = ThirdParty + "/Heroes/DedMoroz/HatchSanta.fbx";
+        const string LivingSnowman = ThirdParty + "/Heroes/Snowman/LivingSnowman.fbx";
+        const string Snegurochka = ThirdParty + "/Heroes/SnowMaiden/Snegurochka.fbx";
 
         const string AnimationFolder = "Assets/_Game/Art/Animation";
         const string ControllerPath = AnimationFolder + "/HeroAnimator.controller";
+        const string SnowmanControllerPath = AnimationFolder + "/SnowmanAnimator.controller";
         const string MaskPath = AnimationFolder + "/UpperBody.mask";
         const string ModelFolder = "Assets/_Game/Prefabs/Heroes/Models";
         const string MaterialFolder = "Assets/_Game/Art/Materials";
@@ -35,28 +39,32 @@ namespace Christmas.EditorTools
             GameDataGenerator.EnsureFolder(AnimationFolder);
             GameDataGenerator.EnsureFolder(ModelFolder);
 
-            foreach (var path in new[] { Ual1, Ual2, MannequinF, KayKitBasic, KayKitAdvanced, KayKitRanged, KayKitGeneral, XmasTree, Snowy, SaintClaus })
+            LimitTextures(ThirdParty + "/Heroes", 1024);
+            foreach (var path in new[] { Ual1, Ual2, MannequinF, KayKitBasic, KayKitAdvanced, KayKitRanged, KayKitGeneral, XmasTree, Snowy, SaintClaus, HatchSanta, Snegurochka })
                 ConfigureHumanoid(path, path.Contains("Quaternius"));
+            ConfigureGeneric(LivingSnowman, "Idle", "Walking");
 
             var clips = LoadClips(Ual1, Ual2, KayKitBasic, KayKitAdvanced, KayKitRanged, KayKitGeneral);
             Debug.Log($"Loaded {clips.Count} clips");
             var controller = BuildController(clips);
+            var snowmanController = Exists(LivingSnowman) ? BuildGenericController(SnowmanControllerPath, LoadClips(LivingSnowman), "Idle", "Walking", "Attack", "Hitted", "Death") : null;
 
             var placeholders = new Dictionary<HeroId, (string model, float height, Color? tint)>
             {
                 [HeroId.Nutcracker] = (Ual1, 1.85f, new Color(0.8f, 0.15f, 0.18f)),
                 [HeroId.MouseKing] = (Ual1, 1.75f, new Color(0.5f, 0.42f, 0.55f)),
-                [HeroId.SnowMaiden] = (MannequinF, 1.7f, new Color(0.6f, 0.82f, 1f)),
-                [HeroId.DedMoroz] = (SaintClaus, 1.9f, null),
+                [HeroId.SnowMaiden] = Exists(Snegurochka) ? (Snegurochka, 1.72f, (Color?)null) : (MannequinF, 1.7f, new Color(0.6f, 0.82f, 1f)),
+                [HeroId.DedMoroz] = (Exists(HatchSanta) ? HatchSanta : SaintClaus, 1.85f, null),
                 [HeroId.ChristmasTree] = (XmasTree, 2.1f, null),
-                [HeroId.Snowman] = (Snowy, 1.95f, null),
+                [HeroId.Snowman] = (Exists(LivingSnowman) ? LivingSnowman : Snowy, 1.95f, null),
             };
 
             foreach (var hero in placeholders)
             {
                 var definition = AssetDatabase.LoadAssetAtPath<HeroDefinition>($"Assets/_Game/Data/Heroes/Hero_{hero.Key}.asset");
                 if (definition == null) continue;
-                var prefab = BuildModelPrefab(hero.Key, hero.Value.model, hero.Value.height, hero.Value.tint, controller, definition.color);
+                var useController = hero.Value.model == LivingSnowman && snowmanController != null ? snowmanController : controller;
+                var prefab = BuildModelPrefab(hero.Key, hero.Value.model, hero.Value.height, hero.Value.tint, useController, definition.color);
                 definition.modelPrefab = prefab;
                 definition.modelScale = 1f;
                 definition.modelOffset = Vector3.zero;
@@ -66,6 +74,99 @@ namespace Christmas.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.ImportAsset(ModelFolder, ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
             Debug.Log("Hero models and animator ready");
+        }
+
+        static bool Exists(string path) => AssetDatabase.LoadAssetAtPath<GameObject>(path) != null;
+
+        static Transform FindBone(Transform root, params string[] names)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                foreach (var name in names)
+                {
+                    if (t.name == name) return t;
+                }
+            }
+            return null;
+        }
+
+        static void ConfigureGeneric(string path, params string[] loops)
+        {
+            if (AssetImporter.GetAtPath(path) is not ModelImporter importer) return;
+            importer.animationType = ModelImporterAnimationType.Generic;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.importAnimation = true;
+            importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+            var clips = importer.defaultClipAnimations;
+            foreach (var clip in clips)
+            {
+                clip.name = CleanName(clip.takeName);
+                clip.loopTime = System.Array.IndexOf(loops, clip.name) >= 0;
+            }
+            importer.clipAnimations = clips;
+            importer.SaveAndReimport();
+        }
+
+        static AnimatorController BuildGenericController(string path, Dictionary<string, AnimationClip> clips, string idle, string move, string attack, string hit, string deathClip)
+        {
+            AssetDatabase.DeleteAsset(path);
+            var controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            foreach (var p in new[] { "Speed", "MoveX", "MoveY", "Vertical", "LocoSpeed" }) controller.AddParameter(p, AnimatorControllerParameterType.Float);
+            foreach (var p in new[] { "Grounded", "Crouch", "Slide", "Dash", "Dead" }) controller.AddParameter(p, AnimatorControllerParameterType.Bool);
+            foreach (var p in new[] { "Shoot", "Reload", "Cast", "Hit" }) controller.AddParameter(p, AnimatorControllerParameterType.Trigger);
+
+            var sm = controller.layers[0].stateMachine;
+            var locomotion = controller.CreateBlendTreeInController("Locomotion", out var tree, 0);
+            tree.blendType = BlendTreeType.Simple1D;
+            tree.blendParameter = "Speed";
+            tree.useAutomaticThresholds = false;
+            AddChild1D(tree, Pick(clips, idle), 0f);
+            AddChild1D(tree, Pick(clips, move), 0.6f);
+            locomotion.speedParameterActive = true;
+            locomotion.speedParameter = "LocoSpeed";
+            sm.defaultState = locomotion;
+            var dead = sm.AddState("Dead");
+            dead.motion = Pick(clips, deathClip);
+            AnyTo(sm, dead, 0.1f, ("Dead", true));
+            Back(dead, locomotion, 0.2f, ("Dead", false));
+
+            controller.AddLayer("Actions");
+            var layers = controller.layers;
+            layers[1].defaultWeight = 1f;
+            controller.layers = layers;
+            var actions = controller.layers[1].stateMachine;
+            var empty = actions.AddState("Empty");
+            empty.writeDefaultValues = false;
+            actions.defaultState = empty;
+            foreach (var (name, clip, trigger) in new[] { ("Attack", attack, "Shoot"), ("CastAttack", attack, "Cast"), ("Hit", hit, "Hit") })
+            {
+                var state = actions.AddState(name);
+                state.motion = Pick(clips, clip);
+                state.speed = 1.6f;
+                state.writeDefaultValues = false;
+                var enter = actions.AddAnyStateTransition(state);
+                enter.AddCondition(AnimatorConditionMode.If, 0f, trigger);
+                enter.duration = 0.05f;
+                enter.hasExitTime = false;
+                var exit = state.AddTransition(empty);
+                exit.hasExitTime = true;
+                exit.exitTime = 0.85f;
+                exit.duration = 0.15f;
+            }
+            EditorUtility.SetDirty(controller);
+            return controller;
+        }
+
+        static void LimitTextures(string folder, int maxSize)
+        {
+            if (!AssetDatabase.IsValidFolder(folder)) return;
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { folder }))
+            {
+                var importer = AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid)) as TextureImporter;
+                if (importer == null || importer.maxTextureSize <= maxSize) continue;
+                importer.maxTextureSize = maxSize;
+                importer.SaveAndReimport();
+            }
         }
 
         static void ConfigureHumanoid(string path, bool bakeAxis)
@@ -294,7 +395,7 @@ namespace Christmas.EditorTools
                 Debug.LogWarning($"Cannot build model for {hero}: {modelPath}");
                 return null;
             }
-            if (!avatar.isHuman || !avatar.isValid) Debug.LogWarning($"Avatar for {modelPath} is not a valid humanoid");
+            if (!avatar.isValid) Debug.LogWarning($"Avatar for {modelPath} is not valid");
 
             var root = new GameObject($"Model_{hero}");
             var model = (GameObject)Object.Instantiate(source, root.transform);
@@ -319,12 +420,12 @@ namespace Christmas.EditorTools
             {
                 var mats = r.sharedMaterials;
                 for (int i = 0; i < mats.Length; i++)
-                    mats[i] = tint.HasValue ? TintMaterial($"M_Hero_{hero}", tint.Value) : ToonFrom(mats[i], $"M_Toon_{hero}_{index++}");
+                    mats[i] = tint.HasValue ? TintMaterial($"M_Hero_{hero}", tint.Value) : ToonFrom(mats[i], $"M_Toon_{hero}_{index++}", System.IO.Path.GetDirectoryName(modelPath));
                 r.sharedMaterials = mats;
             }
 
             animator.Rebind();
-            var hand = animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            var hand = animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightHand) : FindBone(model.transform, "R_Hand", "RightHand", "hand_r", "Hand_R");
             if (hand != null) BuildWeapon(hero, hand, heroColor);
             else Debug.LogWarning($"No right hand bone for {hero}");
 
@@ -397,7 +498,36 @@ namespace Christmas.EditorTools
 
         static Material TintMaterial(string name, Color color) => PrototypeSceneBuilder.ToonMaterial(name, color);
 
-        static Material ToonFrom(Material source, string name)
+        static Texture FindTexture(string folder, string materialName)
+        {
+            if (string.IsNullOrEmpty(folder)) return null;
+            var guids = AssetDatabase.FindAssets("t:Texture2D", new[] { folder });
+            if (guids.Length == 0) return null;
+            string key = Normalize(materialName);
+            Texture best = null;
+            foreach (var guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string file = Normalize(System.IO.Path.GetFileNameWithoutExtension(path));
+                if (file.Contains("normal") || file.Contains("rough") || file.Contains("occlusion") || file.Contains("metal")) continue;
+                if (best == null && guids.Length == 1) best = AssetDatabase.LoadAssetAtPath<Texture>(path);
+                if (key.Length > 1 && file.Contains(key)) return AssetDatabase.LoadAssetAtPath<Texture>(path);
+            }
+            if (best == null)
+            {
+                foreach (var guid in guids)
+                {
+                    string file = Normalize(System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)));
+                    if (file.Contains("base") || file.Contains("albedo") || file.Contains("diffuse") || file.Contains("color"))
+                        return AssetDatabase.LoadAssetAtPath<Texture>(AssetDatabase.GUIDToAssetPath(guid));
+                }
+            }
+            return best;
+        }
+
+        static string Normalize(string value) => (value ?? "").ToLowerInvariant().Replace("-", "").Replace("_", "").Replace(" ", "").Replace(".", "").Replace("#", "").Replace("(instance)", "");
+
+        static Material ToonFrom(Material source, string name, string modelFolder)
         {
             Texture texture = null;
             Color color = Color.white;
@@ -408,6 +538,8 @@ namespace Christmas.EditorTools
                 if (source.HasProperty("_BaseColor")) color = source.GetColor("_BaseColor");
                 else if (source.HasProperty("_Color")) color = source.GetColor("_Color");
             }
+            if (texture == null) texture = FindTexture(modelFolder, source != null ? source.name : "");
+            if (texture != null) color = Color.white;
             var material = PrototypeSceneBuilder.ToonMaterial(name, color);
             material.SetTexture("_BaseMap", texture);
             EditorUtility.SetDirty(material);

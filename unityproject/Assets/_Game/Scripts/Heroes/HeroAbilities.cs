@@ -47,6 +47,7 @@ namespace Christmas.Heroes
 
         public float UltRequired => Def != null ? Def.ultChargeRequired : 1000f;
         public float UltFraction => Mathf.Clamp01(UltCharge.Value / UltRequired);
+        public float UltSecondsLeft => Def != null && Def.ultChargePerSecond > 0f ? Mathf.Max(0f, (UltRequired - UltCharge.Value) / Def.ultChargePerSecond) : 0f;
         public bool UltReady => UltCharge.Value >= UltRequired - 0.01f;
         public bool InState => State.Value != HeroState.None;
         public float StateRemaining => Mathf.Max(0f, (float)(StateEndsAt.Value - Now));
@@ -184,12 +185,6 @@ namespace Christmas.Heroes
         public void ServerSetBeamTarget(Vector3 point)
         {
             if (IsOwner) BeamTarget.Value = point;
-        }
-
-        public void ServerAddUltCharge(float amount)
-        {
-            if (!IsServer || amount <= 0f || InState) return;
-            pendingUlt += amount;
         }
 
         public void ServerResetCooldowns()

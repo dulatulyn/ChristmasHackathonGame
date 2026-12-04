@@ -116,13 +116,13 @@ namespace Christmas.EditorTools
             {
                 name = T("Щелчок", "Jaw Snap"),
                 description = T("Щёлкает челюстью и бьёт по области перед собой", "Snaps his jaw and hits everything in front of him"),
-                cooldown = 7, damage = 60, radius = 3.5f, range = 3f,
+                cooldown = 5.5f, damage = 60, radius = 3.5f, range = 3f,
             };
             h.ability2 = new AbilityStats
             {
                 name = T("Мортира", "Mortar"),
                 description = T("Навесной снаряд, урон по площади в точке падения", "Lobbed shell that damages an area on impact"),
-                cooldown = 10, damage = 80, radius = 4f, range = 35f, speed = 22f,
+                cooldown = 8, damage = 80, radius = 4f, range = 35f, speed = 22f,
             };
             h.ultimate = new AbilityStats
             {
@@ -152,13 +152,13 @@ namespace Christmas.EditorTools
             {
                 name = T("Укус", "Royal Bite"),
                 description = T("Рывок вперёд с укусом, лечит себя за счёт урона", "Lunges forward with a bite that heals him"),
-                cooldown = 6, damage = 50, range = 6f, speed = 18f, lifesteal = 0.5f,
+                cooldown = 5, damage = 50, range = 6f, speed = 18f, lifesteal = 0.5f,
             };
             h.ability2 = new AbilityStats
             {
                 name = T("Большой снежок", "Big Snowball"),
                 description = T("Бросает огромный снежок, который отбрасывает врагов", "Throws a huge snowball that knocks enemies back"),
-                cooldown = 9, damage = 70, radius = 2.5f, speed = 20f, range = 30f, knockback = 12f,
+                cooldown = 7, damage = 70, radius = 2.5f, speed = 20f, range = 30f, knockback = 12f,
             };
             h.ultimate = new AbilityStats
             {
@@ -189,14 +189,14 @@ namespace Christmas.EditorTools
             {
                 name = T("Снежная граната", "Snow Grenade"),
                 description = T("Граната с уроном по площади, замедляет врагов", "Splash grenade that slows enemies"),
-                cooldown = 8, damage = 40, radius = 3.5f, speed = 18f, range = 25f,
+                cooldown = 6.5f, damage = 40, radius = 3.5f, speed = 18f, range = 25f,
                 status = StatusEffect.Slow, statusStrength = 0.4f, statusDuration = 2f,
             };
             h.ability2 = new AbilityStats
             {
                 name = T("Верёвка", "Grapple Rope"),
                 description = T("Цепляется верёвкой и подтягивается к точке", "Hooks a rope and pulls herself to the point"),
-                cooldown = 7, range = 22f, speed = 25f,
+                cooldown = 5.5f, range = 22f, speed = 25f,
             };
             h.ultimate = new AbilityStats
             {
@@ -227,14 +227,14 @@ namespace Christmas.EditorTools
             {
                 name = T("Ледяной вал", "Ice Wave"),
                 description = T("Волна льда вперёд, урон и замедление", "A wave of ice that damages and slows"),
-                cooldown = 6, damage = 45, range = 8f, radius = 3f,
+                cooldown = 5, damage = 45, range = 8f, radius = 3f,
                 status = StatusEffect.Slow, statusStrength = 0.35f, statusDuration = 2f,
             };
             h.ability2 = new AbilityStats
             {
                 name = T("Снежная бомба", "Snow Bomb"),
                 description = T("Достаёт из мешка бомбу и бросает навесом", "Pulls a bomb from his sack and lobs it"),
-                cooldown = 10, damage = 65, radius = 4.5f, speed = 16f, range = 25f,
+                cooldown = 8, damage = 65, radius = 4.5f, speed = 16f, range = 25f,
             };
             h.ultimate = new AbilityStats
             {
@@ -264,13 +264,13 @@ namespace Christmas.EditorTools
             {
                 name = T("Шишки-лекари", "Healing Cones"),
                 description = T("Бросает шишки, вокруг них зона лечения", "Throws pinecones that create a healing zone"),
-                cooldown = 12, healPerSecond = 30, radius = 5f, duration = 5f, range = 15f,
+                cooldown = 9.5f, healPerSecond = 30, radius = 5f, duration = 5f, range = 15f,
             };
             h.ability2 = new AbilityStats
             {
                 name = T("Гирлянда", "Garland Flash"),
                 description = T("Вспышка в прицел, оглушает тех, в кого попала", "A flash where she aims that stuns whoever it hits"),
-                cooldown = 10, damage = 20, range = 18f, radius = 2f,
+                cooldown = 8, damage = 20, range = 18f, radius = 2f,
                 status = StatusEffect.Stun, statusDuration = 1.2f,
             };
             h.ultimate = new AbilityStats
@@ -301,13 +301,13 @@ namespace Christmas.EditorTools
             {
                 name = T("Снежный взрыв", "Snow Burst"),
                 description = T("Взрывается под собой и летит туда, куда смотрит", "Explodes beneath himself and launches where he looks"),
-                cooldown = 8, damage = 40, radius = 3f, knockback = 17f,
+                cooldown = 6.5f, damage = 40, radius = 3f, knockback = 17f,
             };
             h.ability2 = new AbilityStats
             {
                 name = T("Сугроб", "Snowdrift"),
                 description = T("Растекается по полу и быстро ползёт", "Melts into the floor and slides fast"),
-                cooldown = 10, duration = 3f, speed = 9f,
+                cooldown = 8, duration = 3f, speed = 9f,
             };
             h.ultimate = new AbilityStats
             {

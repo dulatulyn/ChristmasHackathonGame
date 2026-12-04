@@ -13,6 +13,7 @@ Shader "Christmas/Toon"
         _OutlineColor ("Outline Color", Color) = (0.08, 0.06, 0.12, 1)
         _OutlineWidth ("Outline Width (px)", Range(0, 6)) = 2
         _Emission ("Emission", Color) = (0, 0, 0, 0)
+        _EmissionMap ("Emission Map", 2D) = "white" {}
     }
 
     SubShader
@@ -53,6 +54,8 @@ Shader "Christmas/Toon"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_EmissionMap);
+            SAMPLER(sampler_EmissionMap);
 
             struct Attributes
             {
@@ -86,6 +89,7 @@ Shader "Christmas/Toon"
             {
                 float3 normal = normalize(input.normalWS);
                 half4 baseTex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                half3 emissionTex = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv).rgb;
                 half3 albedo = baseTex.rgb * _BaseColor.rgb;
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
@@ -101,7 +105,7 @@ Shader "Christmas/Toon"
                 float3 viewDir = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 float rim = pow(1.0 - saturate(dot(normal, viewDir)), _RimPower) * _RimStrength;
                 color += rim * _RimColor.rgb * (0.4 + 0.6 * ramp);
-                color += _Emission.rgb;
+                color += _Emission.rgb * emissionTex;
 
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1.0);
