@@ -18,3 +18,9 @@ MonoBehaviour:
   useWebSockets: 1
   useSecureProxyOnHttps: 1
   secureProxyPort: 7778
+  publicHost: 34.40.3.57.sslip.io
+  roomCount: 4
+  roomBasePort: 7771
+  secureRoomBasePort: 7781
+  statusFolder: status
+  maxPlayers: 6

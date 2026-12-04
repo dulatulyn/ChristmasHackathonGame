@@ -1,5 +1,4 @@
 __DOMAIN__ {
-	encode gzip
 	handle_path /status/* {
 		root * /srv/christmas/status
 		header Cache-Control "no-store"
@@ -7,6 +6,12 @@ __DOMAIN__ {
 	}
 	handle {
 		root * /srv/christmas/web
+		@wasm path *.wasm.unityweb
+		header @wasm Content-Type application/wasm
+		@unityweb path *.unityweb
+		header @unityweb Content-Encoding br
+		@page path / /index.html
+		header @page Cache-Control "no-cache"
 		file_server
 	}
 }

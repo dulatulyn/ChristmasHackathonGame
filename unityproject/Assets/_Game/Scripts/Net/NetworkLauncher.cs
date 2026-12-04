@@ -49,7 +49,7 @@ namespace Christmas.Net
 
         public bool StartServer()
         {
-            Application.targetFrameRate = 60;
+            Application.targetFrameRate = 30;
             ushort port = CommandLine.GetUShort("-port", settings.serverPort);
             Use(transport, false);
             transport.SetConnectionData("127.0.0.1", port, settings.listenAddress);
