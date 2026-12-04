@@ -35,7 +35,7 @@ namespace Christmas.GameMode
             Despawn(session);
 
             var point = TeamSpawnPoint.Pick(session.Team.Value);
-            Vector3 position = point != null ? point.position : Vector3.zero;
+            Vector3 position = point != null ? TeamSpawnPoint.Jitter(point.position) : Vector3.zero;
             Quaternion rotation = point != null ? point.rotation : Quaternion.identity;
 
             var avatar = Instantiate(avatarPrefab, position, rotation);

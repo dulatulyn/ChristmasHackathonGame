@@ -69,6 +69,7 @@ unityproject/            Unity-проект
 | 100Avatars: XmasTree, Snowy, SaintClaus | Polygonal Mind | CC BY 4.0 | https://github.com/PolygonalMind/100Avatars |
 | hatch santa (Дед Мороз) | nitwit.friends | CC BY 4.0 | https://sketchfab.com/3d-models/hatch-santa-435ed878c3654ef9af1bf2b8b3d34f4f |
 | Living Snowman (Снеговик) | Asgart | CC BY 4.0 | https://sketchfab.com/3d-models/living-snowman-3d-character-vrchat-ready-95d033aa6b6943faa2c2bf798877e1b4 |
+| Nutcracker (Щелкунчик, без подставки) | julialemke | CC BY 4.0 | https://sketchfab.com/3d-models/nutcracker-bb182cd70cd244b291ba0e3020f132ce |
 | Снегурка (Снегурочка, упрощена) | sanya4694 | CC BY 4.0 | https://sketchfab.com/3d-models/323dcb057736485da7e5714a6ff18360 |
 | Rubik Mono One (шрифт) | Hubert & Fischer | SIL OFL 1.1 | https://fonts.google.com/specimen/Rubik+Mono+One |
 | Иконки способностей и HUD (30 шт., список в `Assets/_Game/Resources/Icons/IconCredits.txt`) | Lorc, Delapouite, Skoll, sbed, Caro Asercion — game-icons.net | CC BY 3.0 | https://game-icons.net |

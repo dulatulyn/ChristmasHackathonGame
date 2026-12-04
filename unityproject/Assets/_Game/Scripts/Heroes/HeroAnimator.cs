@@ -57,14 +57,19 @@ namespace Christmas.Heroes
             if (velocity.sqrMagnitude > 2500f) velocity = Vector3.zero;
             smoothedVelocity = Vector3.Lerp(smoothedVelocity, velocity, 1f - Mathf.Exp(-12f * dt));
 
-            if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
-
             float moveSpeed = avatar.Definition != null ? Mathf.Max(1f, avatar.Definition.moveSpeed) : 5f;
             Vector3 planar = new(smoothedVelocity.x, 0f, smoothedVelocity.z);
             Vector3 local = transform.InverseTransformDirection(planar) / moveSpeed;
             var state = avatar.Motor.State.Value;
-
             float ratio = planar.magnitude / moveSpeed;
+
+            if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null)
+            {
+                ApplyLean(state, local, ratio, dt);
+                ApplyToyHop(state, ratio);
+                return;
+            }
+
             animator.SetFloat(SpeedId, ratio);
             animator.SetFloat(LocoSpeedId, Mathf.Clamp(1.45f * Mathf.Max(1f, ratio), 1.2f, 2.2f));
             animator.SetFloat(MoveXId, Mathf.Clamp(local.x, -1.5f, 1.5f), 0.08f, dt);
@@ -76,6 +81,20 @@ namespace Christmas.Heroes
             animator.SetBool(DashId, state == MoveState.Dash);
             animator.SetBool(DeadId, avatar.Health.IsDead.Value);
             ApplyLean(state, local, ratio, dt);
+        }
+
+        float hopPhase;
+
+        void ApplyToyHop(MoveState state, float ratio)
+        {
+            var model = avatar.ModelRoot;
+            if (model == null || !avatar.HasCustomModel) return;
+            bool moving = ratio > 0.15f && state != MoveState.Air;
+            hopPhase += Time.deltaTime * (moving ? 13f * Mathf.Clamp(ratio, 0.6f, 1.6f) : 0f);
+            float hop = moving ? Mathf.Abs(Mathf.Sin(hopPhase)) * 0.16f : 0f;
+            float waddle = moving ? Mathf.Sin(hopPhase) * 7f : 0f;
+            model.localPosition = new Vector3(0f, hop, 0f);
+            model.localRotation = model.localRotation * Quaternion.Euler(0f, 0f, waddle);
         }
 
         void ApplyLean(MoveState state, Vector3 local, float ratio, float dt)

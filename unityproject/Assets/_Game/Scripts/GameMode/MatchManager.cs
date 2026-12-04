@@ -198,7 +198,7 @@ namespace Christmas.GameMode
                 avatar.Status.ServerClear();
                 avatar.Abilities.ServerEndState();
                 avatar.Abilities.ServerResetCooldowns();
-                avatar.ServerTeleport(point.position, point.rotation);
+                avatar.ServerTeleport(TeamSpawnPoint.Jitter(point.position), point.rotation);
                 avatar.Health.ServerRevive();
             }
         }

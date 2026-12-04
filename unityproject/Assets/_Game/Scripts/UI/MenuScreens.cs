@@ -255,7 +255,11 @@ namespace Christmas.UI
             mask.GetComponent<Image>().color = UiKit.PineDark;
             card.Portrait = UiKit.Rect("Portrait", mask, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(138f, 138f)).gameObject.AddComponent<RawImage>();
             card.Portrait.raycastTarget = false;
-            card.Name = UiKit.Label(card.Root, "Name", "", 19, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(200f, 28f), true, 0f);
+            card.Name = UiKit.Label(card.Root, "Name", "", 19, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(190f, 28f), true, 0f);
+            card.Name.horizontalOverflow = HorizontalWrapMode.Wrap;
+            card.Name.resizeTextForBestFit = true;
+            card.Name.resizeTextMinSize = 11;
+            card.Name.resizeTextMaxSize = 19;
             card.Role = UiKit.Label(card.Root, "Role", "", 14, UiKit.Berry, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(200f, 22f), true, 0f);
             FillCard(card);
             return card;

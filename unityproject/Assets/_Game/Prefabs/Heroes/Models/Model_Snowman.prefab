@@ -1131,6 +1131,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3179156097575409075}
   - component: {fileID: 7701820924962032985}
+  - component: {fileID: 2686362635181275935}
   m_Layer: 0
   m_Name: Rig
   m_TagString: Untagged
@@ -1178,6 +1179,23 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &2686362635181275935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3946482887201435935}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ead5c621ae7e4e2897c3a7dcdc7c142, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Christmas.Heroes.ArmDrop
+  leftArm: {fileID: 4522760658187120497}
+  rightArm: {fileID: 3284281693012409320}
+  leftAngle: 45
+  rightAngle: -30
+  swing: 12
 --- !u!1 &4555133316746864987
 GameObject:
   m_ObjectHideFlags: 0

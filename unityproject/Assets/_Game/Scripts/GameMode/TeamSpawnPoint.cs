@@ -13,11 +13,22 @@ namespace Christmas.GameMode
         void OnEnable() => Points.Add(this);
         void OnDisable() => Points.Remove(this);
 
+        static readonly Dictionary<Team, int> NextIndex = new();
+
         public static Transform Pick(Team team)
         {
             var candidates = Points.FindAll(p => p.team == team);
             if (candidates.Count == 0) candidates = Points;
-            return candidates.Count == 0 ? null : candidates[Random.Range(0, candidates.Count)].transform;
+            if (candidates.Count == 0) return null;
+            NextIndex.TryGetValue(team, out int index);
+            NextIndex[team] = index + 1;
+            return candidates[index % candidates.Count].transform;
+        }
+
+        public static Vector3 Jitter(Vector3 position)
+        {
+            Vector2 offset = Random.insideUnitCircle * 1.2f;
+            return position + new Vector3(offset.x, 0f, offset.y);
         }
 
         void OnDrawGizmos()

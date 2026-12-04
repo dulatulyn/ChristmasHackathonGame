@@ -23,6 +23,7 @@ namespace Christmas.EditorTools
         const string HatchSanta = ThirdParty + "/Heroes/DedMoroz/HatchSanta.fbx";
         const string LivingSnowman = ThirdParty + "/Heroes/Snowman/LivingSnowman.fbx";
         const string Snegurochka = ThirdParty + "/Heroes/SnowMaiden/Snegurochka.fbx";
+        const string NutcrackerToy = ThirdParty + "/Heroes/Nutcracker/Nutcracker.fbx";
 
         const string AnimationFolder = "Assets/_Game/Art/Animation";
         const string ControllerPath = AnimationFolder + "/HeroAnimator.controller";
@@ -65,6 +66,7 @@ namespace Christmas.EditorTools
                 if (definition == null) continue;
                 var useController = hero.Value.model == LivingSnowman && snowmanController != null ? snowmanController : controller;
                 var prefab = BuildModelPrefab(hero.Key, hero.Value.model, hero.Value.height, hero.Value.tint, useController, definition.color);
+                if (hero.Key == HeroId.Nutcracker && Exists(NutcrackerToy)) prefab = BuildRigidModelPrefab(hero.Key, NutcrackerToy, 1.85f, "boden", definition.color);
                 definition.modelPrefab = prefab;
                 definition.modelScale = 1f;
                 definition.modelOffset = Vector3.zero;
@@ -429,6 +431,74 @@ namespace Christmas.EditorTools
             if (hand != null) BuildWeapon(hero, hand, heroColor);
             else Debug.LogWarning($"No right hand bone for {hero}");
 
+            if (modelPath == LivingSnowman)
+            {
+                var drop = model.AddComponent<ArmDrop>();
+                drop.leftArm = FindBone(model.transform, "L_Shoulder");
+                drop.rightArm = FindBone(model.transform, "R_Shoulder");
+            }
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{ModelFolder}/Model_{hero}.prefab");
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        static GameObject BuildRigidModelPrefab(HeroId hero, string modelPath, float targetHeight, string removeMaterial, Color heroColor)
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (AssetImporter.GetAtPath(modelPath) is ModelImporter importer && importer.animationType != ModelImporterAnimationType.None)
+            {
+                importer.animationType = ModelImporterAnimationType.None;
+                importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+                importer.SaveAndReimport();
+                source = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            }
+
+            var root = new GameObject($"Model_{hero}");
+            var model = (GameObject)Object.Instantiate(source, root.transform);
+            model.name = "Toy";
+            foreach (var animator in model.GetComponentsInChildren<Animator>()) Object.DestroyImmediate(animator);
+
+            var folder = System.IO.Path.GetDirectoryName(modelPath);
+            int index = 0;
+            foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>())
+            {
+                var filter = renderer.GetComponent<MeshFilter>();
+                var mats = renderer.sharedMaterials;
+                int remove = System.Array.FindIndex(mats, m => m != null && m.name == removeMaterial);
+                if (remove >= 0 && filter != null && filter.sharedMesh != null && filter.sharedMesh.subMeshCount == mats.Length)
+                {
+                    var mesh = Object.Instantiate(filter.sharedMesh);
+                    var keep = new List<int[]>();
+                    for (int s = 0; s < mesh.subMeshCount; s++)
+                        if (s != remove) keep.Add(mesh.GetTriangles(s));
+                    mesh.subMeshCount = keep.Count;
+                    for (int s = 0; s < keep.Count; s++) mesh.SetTriangles(keep[s], s);
+                    mesh.RecalculateBounds();
+                    string meshPath = $"{ModelFolder}/Mesh_{hero}.asset";
+                    AssetDatabase.DeleteAsset(meshPath);
+                    AssetDatabase.CreateAsset(mesh, meshPath);
+                    filter.sharedMesh = mesh;
+                    var list = new List<Material>(mats);
+                    list.RemoveAt(remove);
+                    mats = list.ToArray();
+                }
+                for (int i = 0; i < mats.Length; i++) mats[i] = ToonFrom(mats[i], $"M_Toon_{hero}_{index++}", folder);
+                renderer.sharedMaterials = mats;
+            }
+
+            var renderers = model.GetComponentsInChildren<Renderer>();
+            var bounds = renderers[0].bounds;
+            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+            float scale = bounds.size.y > 0.01f ? targetHeight / bounds.size.y : 1f;
+            model.transform.localScale *= scale;
+            model.transform.localPosition = new Vector3(-bounds.center.x * scale, -bounds.min.y * scale, -bounds.center.z * scale);
+
+            var socket = new GameObject("HandSocket").transform;
+            socket.SetParent(root.transform, false);
+            socket.localPosition = new Vector3(0.38f, targetHeight * 0.55f, 0.22f);
+            BuildWeapon(hero, socket, heroColor);
+
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{ModelFolder}/Model_{hero}.prefab");
             Object.DestroyImmediate(root);
             return prefab;
@@ -525,7 +595,7 @@ namespace Christmas.EditorTools
             return best;
         }
 
-        static string Normalize(string value) => (value ?? "").ToLowerInvariant().Replace("-", "").Replace("_", "").Replace(" ", "").Replace(".", "").Replace("#", "").Replace("(instance)", "");
+        static string Normalize(string value) => (value ?? "").ToLowerInvariant().Replace("ü", "u").Replace("ö", "o").Replace("ä", "a").Replace("-", "").Replace("_", "").Replace(" ", "").Replace(".", "").Replace("#", "").Replace("(instance)", "");
 
         static Material ToonFrom(Material source, string name, string modelFolder)
         {
