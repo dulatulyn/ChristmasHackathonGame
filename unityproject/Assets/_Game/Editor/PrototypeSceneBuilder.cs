@@ -55,11 +55,11 @@ namespace Christmas.EditorTools
             var settings = AssetDatabase.LoadAssetAtPath<ConnectionSettings>(settingsPath);
             var roster = AssetDatabase.LoadAssetAtPath<HeroRoster>($"{DataRoot}/HeroRoster.asset");
 
-            var snow = GetMaterial("M_Snow", new Color(0.92f, 0.95f, 1f), 0.2f);
-            var cover = GetMaterial("M_Cover", new Color(0.42f, 0.52f, 0.68f), 0.3f);
-            var wood = GetMaterial("M_Wood", new Color(0.52f, 0.33f, 0.2f), 0.15f);
-            var body = GetMaterial("M_HeroBody", Color.white, 0.45f);
-            var dark = GetMaterial("M_Dark", new Color(0.08f, 0.09f, 0.12f), 0.6f);
+            var snow = SnowMaterial("M_Snow", new Color(0.8f, 0.85f, 0.96f), 1f);
+            var cover = SnowMaterial("M_Cover", new Color(0.38f, 0.44f, 0.62f), 0.42f);
+            var wood = SnowMaterial("M_Wood", new Color(0.5f, 0.3f, 0.2f), 0.38f);
+            var body = ToonMaterial("M_HeroBody", Color.white);
+            var dark = ToonMaterial("M_Dark", new Color(0.08f, 0.09f, 0.12f));
             BuildFxLibrary(body);
 
             var sessionPrefab = BuildSessionPrefab();
@@ -103,7 +103,7 @@ namespace Christmas.EditorTools
             root.AddComponent<NetworkObject>();
             var gift = root.AddComponent<Gift>();
             var box = Primitive(PrimitiveType.Cube, "Box", root.transform, Vector3.zero, Vector3.one * 0.6f, body);
-            var ribbon = GetMaterial("M_Ribbon", new Color(1f, 0.85f, 0.3f), 0.6f);
+            var ribbon = ToonMaterial("M_Ribbon", new Color(1f, 0.85f, 0.3f));
             Primitive(PrimitiveType.Cube, "RibbonX", root.transform, Vector3.zero, new Vector3(0.62f, 0.62f, 0.12f), ribbon);
             Primitive(PrimitiveType.Cube, "RibbonZ", root.transform, Vector3.zero, new Vector3(0.12f, 0.62f, 0.62f), ribbon);
             Primitive(PrimitiveType.Sphere, "Bow", root.transform, new Vector3(0f, 0.36f, 0f), new Vector3(0.3f, 0.15f, 0.3f), ribbon);
@@ -184,6 +184,7 @@ namespace Christmas.EditorTools
             root.AddComponent<HeroAbilities>();
             root.AddComponent<BotBrain>();
             root.AddComponent<HeroAnimator>();
+            root.AddComponent<MovementFx>();
 
             var model = new GameObject("Model").transform;
             model.SetParent(root.transform, false);
@@ -228,16 +229,30 @@ namespace Christmas.EditorTools
             camera.farClipPlane = 400f;
 
             var sun = Object.FindAnyObjectByType<Light>();
-            sun.transform.rotation = Quaternion.Euler(40f, -35f, 0f);
-            sun.color = new Color(1f, 0.95f, 0.88f);
-            sun.intensity = 1.3f;
+            sun.transform.rotation = Quaternion.Euler(22f, -38f, 0f);
+            sun.color = new Color(1f, 0.8f, 0.6f);
+            sun.intensity = 1.5f;
             sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.85f;
 
+            var sky = GetSkybox();
+            sky.SetVector("_SunDirection", -sun.transform.forward);
+            RenderSettings.skybox = sky;
+            RenderSettings.sun = sun;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.62f, 0.6f, 0.85f);
+            RenderSettings.ambientEquatorColor = new Color(0.72f, 0.6f, 0.72f);
+            RenderSettings.ambientGroundColor = new Color(0.45f, 0.48f, 0.62f);
             RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 30f;
-            RenderSettings.fogEndDistance = 160f;
-            RenderSettings.fogColor = new Color(0.8f, 0.86f, 0.95f);
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = 0.0095f;
+            RenderSettings.fogColor = new Color(0.72f, 0.66f, 0.82f);
+
+            UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(camera).renderPostProcessing = true;
+            var volume = new GameObject("GlobalVolume").AddComponent<UnityEngine.Rendering.Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = GetVolumeProfile();
+            new GameObject("WinterAtmosphere").AddComponent<WinterAtmosphere>();
 
             var arena = new GameObject("Arena").transform;
             Primitive(PrimitiveType.Plane, "Ground", arena, Vector3.zero, new Vector3(8f, 1f, 11f), snow, true);
@@ -286,7 +301,7 @@ namespace Christmas.EditorTools
             var game = new GameObject("GameMode");
             SetRef(game.AddComponent<AvatarSpawner>(), "avatarPrefab", avatarPrefab);
             SetRef(game.AddComponent<RespawnController>(), "rules", AssetDatabase.LoadAssetAtPath<GameRules>($"{DataRoot}/GameRules.asset"));
-            game.AddComponent<DebugHud>();
+            SetRef(game.AddComponent<GameHud>(), "roster", roster);
             SetRef(game.AddComponent<MatchBootstrap>(), "matchPrefab", matchPrefabForScene);
             var bots = game.AddComponent<BotManager>();
             SetRef(bots, "rules", AssetDatabase.LoadAssetAtPath<GameRules>($"{DataRoot}/GameRules.asset"));
@@ -301,10 +316,12 @@ namespace Christmas.EditorTools
             GameDataGenerator.EnsureFolder("Assets/_Game/Resources");
             var glow = GetTransparentMaterial("M_FxGlow", "Universal Render Pipeline/Unlit", false);
             var line = GetTransparentMaterial("M_FxLine", "Universal Render Pipeline/Particles/Unlit", true);
+            var particle = GetTransparentMaterial("M_FxParticle", "Universal Render Pipeline/Particles/Unlit", false);
             var library = GameDataGenerator.LoadOrCreate<FxLibrary>("Assets/_Game/Resources/FxLibrary.asset");
             library.solid = solid;
             library.glow = glow;
             library.line = line;
+            library.particle = particle;
             EditorUtility.SetDirty(library);
         }
 
@@ -360,6 +377,84 @@ namespace Christmas.EditorTools
             if (!keepCollider) Object.DestroyImmediate(go.GetComponent<Collider>());
             go.GetComponent<Renderer>().sharedMaterial = material;
             return go;
+        }
+
+        static Material SnowMaterial(string name, Color color, float snow)
+        {
+            var material = ShaderMaterial(name, "Christmas/SnowLit");
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_SnowAmount", snow);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        public static Material ToonMaterial(string name, Color color)
+        {
+            var material = ShaderMaterial(name, "Christmas/Toon");
+            material.SetColor("_BaseColor", color);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static Material ShaderMaterial(string name, string shaderName)
+        {
+            string path = $"{MaterialFolder}/{name}.mat";
+            var shader = Shader.Find(shaderName);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            return material;
+        }
+
+        static Material GetSkybox()
+        {
+            var material = ShaderMaterial("M_SkyDusk", "Christmas/SkyGradient");
+            material.SetColor("_TopColor", new Color(0.13f, 0.14f, 0.38f));
+            material.SetColor("_HorizonColor", new Color(1f, 0.62f, 0.52f));
+            material.SetColor("_BottomColor", new Color(0.4f, 0.38f, 0.52f));
+            material.SetColor("_SunColor", new Color(1f, 0.72f, 0.45f));
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static UnityEngine.Rendering.VolumeProfile GetVolumeProfile()
+        {
+            const string path = "Assets/_Game/Settings/WinterVolume.asset";
+            GameDataGenerator.EnsureFolder("Assets/_Game/Settings");
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+
+            var bloom = profile.Add<UnityEngine.Rendering.Universal.Bloom>(true);
+            bloom.threshold.Override(0.95f);
+            bloom.intensity.Override(0.55f);
+            bloom.scatter.Override(0.65f);
+            bloom.tint.Override(new Color(1f, 0.92f, 0.85f));
+
+            var tonemap = profile.Add<UnityEngine.Rendering.Universal.Tonemapping>(true);
+            tonemap.mode.Override(UnityEngine.Rendering.Universal.TonemappingMode.ACES);
+
+            var adjust = profile.Add<UnityEngine.Rendering.Universal.ColorAdjustments>(true);
+            adjust.postExposure.Override(-0.15f);
+            adjust.contrast.Override(16f);
+            adjust.saturation.Override(12f);
+
+            var white = profile.Add<UnityEngine.Rendering.Universal.WhiteBalance>(true);
+            white.temperature.Override(-6f);
+            white.tint.Override(6f);
+
+            var vignette = profile.Add<UnityEngine.Rendering.Universal.Vignette>(true);
+            vignette.intensity.Override(0.26f);
+            vignette.smoothness.Override(0.45f);
+            vignette.color.Override(new Color(0.12f, 0.05f, 0.2f));
+
+            foreach (var component in profile.components) AssetDatabase.AddObjectToAsset(component, profile);
+            EditorUtility.SetDirty(profile);
+            return profile;
         }
 
         static Material GetMaterial(string name, Color color, float smoothness)

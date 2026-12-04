@@ -17,6 +17,7 @@ namespace Christmas.Heroes
         public static readonly int ReloadId = Animator.StringToHash("Reload");
         public static readonly int CastId = Animator.StringToHash("Cast");
         public static readonly int HitId = Animator.StringToHash("Hit");
+        public static readonly int LocoSpeedId = Animator.StringToHash("LocoSpeed");
 
         HeroAvatar avatar;
         Animator animator;
@@ -62,7 +63,9 @@ namespace Christmas.Heroes
             Vector3 local = transform.InverseTransformDirection(planar) / moveSpeed;
             var state = avatar.Motor.State.Value;
 
-            animator.SetFloat(SpeedId, planar.magnitude / moveSpeed);
+            float ratio = planar.magnitude / moveSpeed;
+            animator.SetFloat(SpeedId, ratio);
+            animator.SetFloat(LocoSpeedId, Mathf.Clamp(1.45f * Mathf.Max(1f, ratio), 1.2f, 2.2f));
             animator.SetFloat(MoveXId, Mathf.Clamp(local.x, -1.5f, 1.5f), 0.08f, dt);
             animator.SetFloat(MoveYId, Mathf.Clamp(local.z, -1.5f, 1.5f), 0.08f, dt);
             animator.SetFloat(VerticalId, smoothedVelocity.y);

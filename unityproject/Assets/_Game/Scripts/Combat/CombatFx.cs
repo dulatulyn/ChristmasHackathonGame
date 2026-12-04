@@ -66,6 +66,8 @@ namespace Christmas.Combat
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var fade = go.AddComponent<FxFade>();
             fade.Play(renderer, color, Mathf.Max(0.5f, radius * 2f), radius > 0.5f ? 0.35f : 0.18f);
+            FxPool.Puff(point, radius > 0.5f ? 14 : 5, Color.Lerp(color, Color.white, 0.6f), Mathf.Clamp(radius * 0.7f, 0.35f, 2.2f), 3f + radius * 1.5f);
+            FxPool.Sparks(point, radius > 0.5f ? 14 : 6, color, 4f + radius);
         }
 
         public static void Zone(Vector3 point, float radius, Color color, float duration)

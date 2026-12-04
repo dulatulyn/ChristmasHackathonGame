@@ -64,6 +64,7 @@ namespace Christmas.EditorTools
             }
 
             AssetDatabase.SaveAssets();
+            AssetDatabase.ImportAsset(ModelFolder, ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
             Debug.Log("Hero models and animator ready");
         }
 
@@ -131,7 +132,7 @@ namespace Christmas.EditorTools
         {
             AssetDatabase.DeleteAsset(ControllerPath);
             var controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
-            foreach (var p in new[] { "Speed", "MoveX", "MoveY", "Vertical" }) controller.AddParameter(p, AnimatorControllerParameterType.Float);
+            foreach (var p in new[] { "Speed", "MoveX", "MoveY", "Vertical", "LocoSpeed" }) controller.AddParameter(p, AnimatorControllerParameterType.Float);
             foreach (var p in new[] { "Grounded", "Crouch", "Slide", "Dash", "Dead" }) controller.AddParameter(p, AnimatorControllerParameterType.Bool);
             foreach (var p in new[] { "Shoot", "Reload", "Cast", "Hit" }) controller.AddParameter(p, AnimatorControllerParameterType.Trigger);
 
@@ -139,6 +140,7 @@ namespace Christmas.EditorTools
             foreach (var p in parameters)
             {
                 if (p.name == "Grounded") p.defaultBool = true;
+                if (p.name == "LocoSpeed") p.defaultFloat = 1.45f;
             }
             controller.parameters = parameters;
 
@@ -156,6 +158,8 @@ namespace Christmas.EditorTools
             AddChild(locoTree, Pick(clips, "Running_Strafe_Left"), new Vector2(-1f, 0f));
             AddChild(locoTree, Pick(clips, "Running_Strafe_Right"), new Vector2(1f, 0f));
             sm.defaultState = locomotion;
+            locomotion.speedParameterActive = true;
+            locomotion.speedParameter = "LocoSpeed";
 
             var crouch = controller.CreateBlendTreeInController("Crouch", out var crouchTree, 0);
             crouchTree.blendType = BlendTreeType.Simple1D;
@@ -163,20 +167,30 @@ namespace Christmas.EditorTools
             crouchTree.useAutomaticThresholds = false;
             AddChild1D(crouchTree, Pick(clips, "Crouch_Idle_Loop", "Crouching"), 0f);
             AddChild1D(crouchTree, Pick(clips, "Crouch_Fwd_Loop", "Sneaking"), 0.5f);
+            crouch.speedParameterActive = true;
+            crouch.speedParameter = "LocoSpeed";
 
             var dash = controller.CreateBlendTreeInController("Dash", out var dashTree, 0);
             dashTree.blendType = BlendTreeType.SimpleDirectional2D;
             dashTree.blendParameter = "MoveX";
             dashTree.blendParameterY = "MoveY";
-            AddChild(dashTree, Pick(clips, "Dodge_Forward", "Roll"), new Vector2(0f, 1f));
+            AddChild(dashTree, Pick(clips, "Sword_Dash", "Dodge_Forward", "Roll"), new Vector2(0f, 1f));
             AddChild(dashTree, Pick(clips, "Dodge_Backward", "Roll"), new Vector2(0f, -1f));
             AddChild(dashTree, Pick(clips, "Dodge_Left", "Roll"), new Vector2(-1f, 0f));
             AddChild(dashTree, Pick(clips, "Dodge_Right", "Roll"), new Vector2(1f, 0f));
 
             var air = sm.AddState("Air");
             air.motion = Pick(clips, "Jump_Loop", "Jump_Idle");
+            var slideStart = sm.AddState("SlideStart");
+            slideStart.motion = Pick(clips, "Slide_Start", "Slide_Loop");
+            slideStart.speed = 1.6f;
             var slide = sm.AddState("Slide");
             slide.motion = Pick(clips, "Slide_Loop");
+            var startToLoop = slideStart.AddTransition(slide);
+            startToLoop.hasExitTime = true;
+            startToLoop.exitTime = 0.9f;
+            startToLoop.duration = 0.1f;
+            Back(slideStart, locomotion, 0.15f, ("Slide", false));
             var dead = sm.AddState("Dead");
             dead.motion = Pick(clips, "Death01", "Death_A");
 
@@ -184,9 +198,10 @@ namespace Christmas.EditorTools
             Back(dead, locomotion, 0.2f, ("Dead", false));
             AnyTo(sm, dash, 0.05f, ("Dash", true), ("Dead", false));
             Back(dash, locomotion, 0.15f, ("Dash", false));
-            AnyTo(sm, slide, 0.08f, ("Slide", true), ("Dead", false));
+            AnyTo(sm, slideStart, 0.06f, ("Slide", true), ("Dead", false));
             Back(slide, locomotion, 0.15f, ("Slide", false));
             AnyTo(sm, air, 0.15f, ("Grounded", false), ("Dead", false), ("Dash", false), ("Slide", false));
+            dash.speed = 1.3f;
             Back(air, locomotion, 0.1f, ("Grounded", true));
             Back(locomotion, crouch, 0.15f, ("Crouch", true));
             Back(crouch, locomotion, 0.15f, ("Crouch", false));
@@ -301,15 +316,13 @@ namespace Christmas.EditorTools
             model.transform.localScale = Vector3.one * scale;
             model.transform.localPosition = new Vector3(0f, -bounds.min.y * scale, 0f);
 
-            if (tint.HasValue)
+            int index = 0;
+            foreach (var r in renderers)
             {
-                var material = TintMaterial($"M_Hero_{hero}", tint.Value);
-                foreach (var r in renderers)
-                {
-                    var mats = r.sharedMaterials;
-                    for (int i = 0; i < mats.Length; i++) mats[i] = material;
-                    r.sharedMaterials = mats;
-                }
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                    mats[i] = tint.HasValue ? TintMaterial($"M_Hero_{hero}", tint.Value) : ToonFrom(mats[i], $"M_Toon_{hero}_{index++}");
+                r.sharedMaterials = mats;
             }
 
             animator.Rebind();
@@ -384,17 +397,21 @@ namespace Christmas.EditorTools
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        static Material TintMaterial(string name, Color color)
+        static Material TintMaterial(string name, Color color) => PrototypeSceneBuilder.ToonMaterial(name, color);
+
+        static Material ToonFrom(Material source, string name)
         {
-            string path = $"{MaterialFolder}/{name}.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
+            Texture texture = null;
+            Color color = Color.white;
+            if (source != null)
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(material, path);
+                if (source.HasProperty("_BaseMap")) texture = source.GetTexture("_BaseMap");
+                if (texture == null && source.HasProperty("_MainTex")) texture = source.GetTexture("_MainTex");
+                if (source.HasProperty("_BaseColor")) color = source.GetColor("_BaseColor");
+                else if (source.HasProperty("_Color")) color = source.GetColor("_Color");
             }
-            material.SetColor("_BaseColor", color);
-            material.SetFloat("_Smoothness", 0.35f);
+            var material = PrototypeSceneBuilder.ToonMaterial(name, color);
+            material.SetTexture("_BaseMap", texture);
             EditorUtility.SetDirty(material);
             return material;
         }

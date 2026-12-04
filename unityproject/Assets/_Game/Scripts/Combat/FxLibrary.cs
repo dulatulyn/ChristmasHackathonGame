@@ -8,6 +8,7 @@ namespace Christmas.Combat
         public Material solid;
         public Material glow;
         public Material line;
+        public Material particle;
 
         static FxLibrary instance;
 

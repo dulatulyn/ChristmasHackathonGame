@@ -67,3 +67,6 @@ unityproject/            Unity-проект
 | Universal Animation Library 1 и 2 (Standard) | Quaternius | CC0 | https://quaternius.itch.io/universal-animation-library |
 | Character Animations (Free) | Kay Lousberg (KayKit) | CC0 | https://kaylousberg.itch.io/kaykit-character-animations |
 | 100Avatars: XmasTree, Snowy, SaintClaus | Polygonal Mind | CC BY 4.0 | https://github.com/PolygonalMind/100Avatars |
+| Rubik Mono One (шрифт) | Hubert & Fischer | SIL OFL 1.1 | https://fonts.google.com/specimen/Rubik+Mono+One |
+| Иконки способностей и HUD (30 шт., список в `Assets/_Game/Resources/Icons/IconCredits.txt`) | Lorc, Delapouite, Skoll, sbed, Caro Asercion — game-icons.net | CC BY 3.0 | https://game-icons.net |
+| Particle Pack, Smoke Particles | Kenney | CC0 | https://kenney.nl/assets/particle-pack |

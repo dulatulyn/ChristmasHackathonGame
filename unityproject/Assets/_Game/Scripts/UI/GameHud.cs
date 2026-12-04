@@ -1,0 +1,826 @@
+using System.Collections.Generic;
+using Christmas.Combat;
+using Christmas.Core;
+using Christmas.GameMode;
+using Christmas.Heroes;
+using Christmas.Net;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Christmas.UI
+{
+    public class GameHud : MonoBehaviour
+    {
+        class TeamSlot
+        {
+            public RawImage Portrait;
+            public Image Frame;
+            public Image HealthFill;
+            public Image DeadShade;
+            public Text Label;
+        }
+
+        class AbilityUi
+        {
+            public Image Body;
+            public Image Icon;
+            public Image Cooldown;
+            public Image Ring;
+            public Text Key;
+            public Text Timer;
+            public Text Fallback;
+        }
+
+        class FeedEntry
+        {
+            public RectTransform Rect;
+            public float Time;
+        }
+
+        class Floater
+        {
+            public Text Label;
+            public Vector3 World;
+            public float Time;
+        }
+
+        static readonly string[,] AbilityIcons =
+        {
+            { "nut_snap", "nut_mortar", "nut_barrage" },
+            { "mouse_bite", "mouse_snowball", "mouse_horde" },
+            { "maiden_grenade", "maiden_rope", "maiden_sniper" },
+            { "moroz_icewave", "moroz_bomb", "moroz_sleigh" },
+            { "tree_heal", "tree_flash", "tree_laser" },
+            { "snowman_burst", "snowman_drift", "snowman_ball" },
+        };
+
+        [SerializeField] HeroRoster roster;
+
+        RectTransform root;
+        Text redScore;
+        Text blueScore;
+        Text clock;
+        Text roundLabel;
+        readonly List<Image> redPips = new();
+        readonly List<Image> bluePips = new();
+        readonly TeamSlot[] redSlots = new TeamSlot[3];
+        readonly TeamSlot[] blueSlots = new TeamSlot[3];
+        Image[] garland;
+
+        RectTransform healthCard;
+        RawImage heroPortrait;
+        Image healthFill;
+        Text healthText;
+        Text healthMax;
+        Text heroName;
+        Text statusText;
+
+        RectTransform crosshair;
+        Image ammoArc;
+        Text ammoSmall;
+        Image hitMarker;
+
+        readonly AbilityUi[] abilities = new AbilityUi[3];
+        readonly List<Image> dashPips = new();
+
+        Text weaponName;
+        Text ammoBig;
+        Text ammoMax;
+
+        RectTransform feedRoot;
+        readonly List<FeedEntry> feed = new();
+
+        CanvasGroup banner;
+        Text bannerTitle;
+        Text bannerSub;
+
+        RectTransform objective;
+        Text objectiveText;
+        Image stealFill;
+
+        CanvasGroup hint;
+        CanvasGroup death;
+        Text deathTimer;
+        Text spectateLabel;
+
+        CanvasGroup scoreboard;
+        Text scoreboardRed;
+        Text scoreboardBlue;
+
+        readonly List<Floater> floaters = new();
+        float hitUntil;
+        float hurtUntil;
+        Image hurtVignette;
+        int spectateIndex;
+        HeroId? builtFor;
+
+        void OnEnable()
+        {
+            Health.AnyDamaged += OnAnyDamaged;
+            Health.AnyKilled += OnAnyKilled;
+        }
+
+        void OnDisable()
+        {
+            Health.AnyDamaged -= OnAnyDamaged;
+            Health.AnyKilled -= OnAnyKilled;
+        }
+
+        void Start() => Build();
+
+        void Build()
+        {
+            var canvasGo = new GameObject("HudCanvas", typeof(Canvas), typeof(CanvasScaler));
+            canvasGo.transform.SetParent(transform, false);
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.6f;
+            root = (RectTransform)canvasGo.transform;
+
+            hurtVignette = UiKit.Image(root, "Hurt", null, new Color(0.8f, 0.05f, 0.1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000f, 3000f));
+
+            BuildTop();
+            BuildHealth();
+            BuildCrosshair();
+            BuildAbilities();
+            BuildWeapon();
+            BuildFeed();
+            BuildBanner();
+            BuildObjective();
+            BuildHint();
+            BuildDeath();
+            BuildScoreboard();
+        }
+
+        void BuildTop()
+        {
+            var top = UiKit.Rect("Top", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(560f, 92f));
+            UiKit.Image(top, "Plate", UiKit.Rounded, UiKit.NavyDeep, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 92f), true);
+            UiKit.Image(top, "PlateTrim", UiKit.Rounded, UiKit.Gold, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(260f, 4f), true);
+
+            var redBox = UiKit.Image(top, "RedBox", UiKit.Rounded, new Color(UiKit.Candy.r, UiKit.Candy.g, UiKit.Candy.b, 0.92f), new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-156f, 6f), new Vector2(92f, 72f), true);
+            redScore = UiKit.Label(redBox.transform, "Score", "0", 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(90f, 70f), true, 3f);
+            var blueBox = UiKit.Image(top, "BlueBox", UiKit.Rounded, new Color(0.16f, 0.4f, 0.95f, 0.92f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(156f, 6f), new Vector2(92f, 72f), true);
+            blueScore = UiKit.Label(blueBox.transform, "Score", "0", 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(90f, 70f), true, 3f);
+
+            clock = UiKit.Label(top, "Clock", "5:00", 38, UiKit.Cream, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(200f, 44f), true, 2f);
+            roundLabel = UiKit.Label(top, "Round", "РАЗМИНКА", 17, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(240f, 24f), false, 1f);
+
+            for (int i = 0; i < 3; i++)
+            {
+                redPips.Add(UiKit.Image(top, $"RedPip{i}", UiKit.Snowflake, new Color(1f, 1f, 1f, 0.25f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-118f + i * 0f - i * 22f, -36f), new Vector2(18f, 18f)));
+                bluePips.Add(UiKit.Image(top, $"BluePip{i}", UiKit.Snowflake, new Color(1f, 1f, 1f, 0.25f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(118f + i * 22f, -36f), new Vector2(18f, 18f)));
+            }
+
+            garland = new Image[13];
+            Color[] bulbs = { UiKit.Candy, UiKit.Gold, UiKit.Pine, UiKit.Ice };
+            for (int i = 0; i < garland.Length; i++)
+            {
+                float x = -132f + i * 22f;
+                float y = -48f - Mathf.Sin(i / (float)(garland.Length - 1) * Mathf.PI) * 8f;
+                garland[i] = UiKit.Image(top, $"Bulb{i}", UiKit.Circle, bulbs[i % bulbs.Length], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, y), new Vector2(9f, 12f));
+            }
+
+            for (int i = 0; i < 3; i++)
+            {
+                redSlots[i] = BuildSlot(top, new Vector2(-292f - i * 68f, 8f), Team.Red);
+                blueSlots[i] = BuildSlot(top, new Vector2(292f + i * 68f, 8f), Team.Blue);
+            }
+        }
+
+        TeamSlot BuildSlot(Transform parent, Vector2 position, Team team)
+        {
+            var slot = new TeamSlot();
+            var holder = UiKit.Rect("Slot", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), position, new Vector2(62f, 80f));
+            slot.Frame = UiKit.Image(holder, "Frame", UiKit.Circle, team.ToColor(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(58f, 58f));
+            UiKit.Image(holder, "Back", UiKit.Circle, UiKit.NavyDeep, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -3f), new Vector2(52f, 52f));
+            var portraitRect = UiKit.Rect("Portrait", holder, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -3f), new Vector2(52f, 52f));
+            portraitRect.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            portraitRect.gameObject.AddComponent<Image>().sprite = UiKit.Circle;
+            var raw = UiKit.Rect("Image", portraitRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(52f, 52f)).gameObject.AddComponent<RawImage>();
+            raw.raycastTarget = false;
+            slot.Portrait = raw;
+            slot.DeadShade = UiKit.Image(holder, "Dead", UiKit.Circle, new Color(0f, 0f, 0f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -3f), new Vector2(52f, 52f));
+            slot.Label = UiKit.Label(holder, "Label", "", 20, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -29f), new Vector2(52f, 30f), true, 2f);
+            UiKit.Image(holder, "HealthBack", UiKit.Rounded, new Color(0f, 0f, 0f, 0.7f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(50f, 9f), true);
+            slot.HealthFill = UiKit.Fill(UiKit.Image(holder, "Health", UiKit.Rounded, team.ToColor(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 7f), new Vector2(46f, 6f)), Image.FillMethod.Horizontal, 0);
+            return slot;
+        }
+
+        void BuildHealth()
+        {
+            healthCard = UiKit.Rect("HealthCard", root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(46f, 40f), new Vector2(360f, 150f));
+            healthCard.localRotation = Quaternion.Euler(0f, 0f, 6f);
+            UiKit.Image(healthCard, "Shadow", UiKit.Rounded, new Color(0f, 0f, 0f, 0.35f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(6f, -6f), new Vector2(360f, 150f), true);
+            UiKit.Image(healthCard, "Stripe", UiKit.CandyStripe, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(360f, 150f));
+            UiKit.Image(healthCard, "Card", UiKit.Rounded, UiKit.Cream, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(344f, 134f), true);
+
+            var portraitFrame = UiKit.Image(healthCard, "PortraitFrame", UiKit.Circle, UiKit.Pine, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(66f, 8f), new Vector2(104f, 104f));
+            var mask = UiKit.Rect("PortraitMask", portraitFrame.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(94f, 94f));
+            mask.gameObject.AddComponent<Image>().sprite = UiKit.Circle;
+            mask.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            mask.GetComponent<Image>().color = UiKit.NavyDeep;
+            heroPortrait = UiKit.Rect("Portrait", mask, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(94f, 94f)).gameObject.AddComponent<RawImage>();
+            heroPortrait.raycastTarget = false;
+
+            heroName = UiKit.Label(healthCard, "Name", "", 22, UiKit.Ink, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(126f, -14f), new Vector2(220f, 28f), true, 0f);
+            healthText = UiKit.Label(healthCard, "Health", "0", 62, UiKit.Candy, TextAnchor.LowerLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(124f, 4f), new Vector2(150f, 70f), true, 0f);
+            healthMax = UiKit.Label(healthCard, "Max", "/ 0", 22, new Color(0.35f, 0.3f, 0.35f), TextAnchor.LowerLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(236f, -4f), new Vector2(110f, 40f), true, 0f);
+
+            UiKit.Image(healthCard, "BarBack", UiKit.Rounded, new Color(0.1f, 0.08f, 0.12f, 0.85f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(124f, 20f), new Vector2(208f, 18f), true);
+            healthFill = UiKit.Fill(UiKit.Image(healthCard, "Bar", UiKit.CandyStripe, Color.white, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(127f, 23f), new Vector2(202f, 12f)), Image.FillMethod.Horizontal, 0);
+            statusText = UiKit.Label(healthCard, "Status", "", 16, UiKit.Pine, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, -26f), new Vector2(320f, 22f), false, 1f);
+        }
+
+        void BuildCrosshair()
+        {
+            crosshair = UiKit.Rect("Crosshair", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 120f));
+            UiKit.Image(crosshair, "Dot", UiKit.Circle, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(5f, 5f));
+            for (int i = 0; i < 4; i++)
+            {
+                var tick = UiKit.Image(crosshair, $"Tick{i}", UiKit.Rounded, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Quaternion.Euler(0, 0, i * 90f) * new Vector3(0f, 13f, 0f), new Vector2(3f, 9f));
+                tick.rectTransform.localRotation = Quaternion.Euler(0f, 0f, i * 90f);
+                tick.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.6f);
+            }
+            UiKit.Image(crosshair, "AmmoBack", UiKit.Ring, new Color(0f, 0f, 0f, 0.35f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(74f, 74f));
+            ammoArc = UiKit.Fill(UiKit.Image(crosshair, "AmmoArc", UiKit.Ring, new Color(1f, 1f, 1f, 0.85f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(74f, 74f)), Image.FillMethod.Radial360, (int)Image.Origin360.Bottom);
+            ammoSmall = UiKit.Label(crosshair, "Ammo", "", 16, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -54f), new Vector2(120f, 22f), true, 1.5f);
+            hitMarker = UiKit.Image(crosshair, "Hit", UiKit.Snowflake, new Color(1f, 0.35f, 0.35f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(34f, 34f));
+        }
+
+        void BuildAbilities()
+        {
+            var bar = UiKit.Rect("Abilities", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(420f, 130f));
+            string[] keys = { "E", "F", "Q" };
+            for (int i = 0; i < 3; i++)
+            {
+                bool ult = i == 2;
+                float size = ult ? 104f : 86f;
+                var ui = new AbilityUi();
+                var holder = UiKit.Rect($"Ability{i}", bar, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-110f + i * 110f + (ult ? 8f : 0f), 22f), new Vector2(size, size));
+                UiKit.Image(holder, "Shadow", UiKit.Circle, new Color(0f, 0f, 0f, 0.4f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(3f, -4f), new Vector2(size, size));
+                ui.Ring = UiKit.Fill(UiKit.Image(holder, "Ring", UiKit.Ring, UiKit.Gold, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size + 10f, size + 10f)), Image.FillMethod.Radial360, (int)Image.Origin360.Top);
+                ui.Body = UiKit.Image(holder, "Body", UiKit.Circle, UiKit.Cream, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
+                ui.Icon = UiKit.Image(holder, "Icon", null, UiKit.Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size * 0.62f, size * 0.62f));
+                ui.Icon.preserveAspect = true;
+                ui.Fallback = UiKit.Label(holder, "Letter", "", (int)(size * 0.38f), UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), true, 0f);
+                ui.Cooldown = UiKit.Fill(UiKit.Image(holder, "Cooldown", UiKit.Circle, new Color(0.05f, 0.06f, 0.15f, 0.72f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size)), Image.FillMethod.Radial360, (int)Image.Origin360.Top, false);
+                ui.Timer = UiKit.Label(holder, "Timer", "", (int)(size * 0.34f), Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), true, 2f);
+                var keyTag = UiKit.Image(holder, "KeyTag", UiKit.Rounded, UiKit.NavyDeep, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(34f, 24f), true);
+                ui.Key = UiKit.Label(keyTag.transform, "Key", keys[i], 16, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(34f, 24f), true, 0f);
+                abilities[i] = ui;
+            }
+
+            var dash = UiKit.Rect("Dash", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-250f, 40f), new Vector2(80f, 70f));
+            for (int i = 0; i < 2; i++)
+            {
+                UiKit.Image(dash, $"PipBack{i}", UiKit.Circle, UiKit.NavyDeep, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-19f + i * 38f, 10f), new Vector2(36f, 36f));
+                dashPips.Add(UiKit.Image(dash, $"Pip{i}", UiKit.Icon("dash") ?? UiKit.Snowflake, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-19f + i * 38f, 10f), new Vector2(26f, 26f)));
+            }
+            var tag = UiKit.Image(dash, "KeyTag", UiKit.Rounded, UiKit.NavyDeep, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(58f, 22f), true);
+            UiKit.Label(tag.transform, "Key", "SHIFT", 13, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(58f, 22f), true, 0f);
+        }
+
+        void BuildWeapon()
+        {
+            var panel = UiKit.Rect("Weapon", root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-46f, 40f), new Vector2(300f, 110f));
+            panel.localRotation = Quaternion.Euler(0f, 0f, -4f);
+            UiKit.Image(panel, "Back", UiKit.Rounded, UiKit.Navy, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 110f), true);
+            UiKit.Image(panel, "Trim", UiKit.Rounded, UiKit.Gold, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(260f, 4f), true);
+            weaponName = UiKit.Label(panel, "Name", "", 18, UiKit.Gold, TextAnchor.MiddleRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -10f), new Vector2(260f, 26f), false, 1f);
+            ammoBig = UiKit.Label(panel, "Ammo", "", 56, Color.white, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-96f, 8f), new Vector2(170f, 66f), true, 2f);
+            ammoMax = UiKit.Label(panel, "Max", "", 24, new Color(1f, 1f, 1f, 0.6f), TextAnchor.LowerLeft, new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(-90f, 14f), new Vector2(80f, 40f), true, 1f);
+            UiKit.Label(panel, "ReloadKey", "R — перезарядка", 13, new Color(1f, 1f, 1f, 0.55f), TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 10f), new Vector2(150f, 20f), false, 0f);
+        }
+
+        void BuildFeed()
+        {
+            feedRoot = UiKit.Rect("Feed", root, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -24f), new Vector2(460f, 300f));
+        }
+
+        void BuildBanner()
+        {
+            var rect = UiKit.Rect("Banner", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(900f, 140f));
+            banner = rect.gameObject.AddComponent<CanvasGroup>();
+            UiKit.Image(rect, "Ribbon", UiKit.Rounded, new Color(UiKit.Candy.r * 0.8f, UiKit.Candy.g, UiKit.Candy.b, 0.92f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 96f), true);
+            UiKit.Image(rect, "Edge", UiKit.Rounded, UiKit.Gold, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -44f), new Vector2(720f, 5f), true);
+            UiKit.Image(rect, "FlakeL", UiKit.Snowflake, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-350f, 0f), new Vector2(56f, 56f));
+            UiKit.Image(rect, "FlakeR", UiKit.Snowflake, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(350f, 0f), new Vector2(56f, 56f));
+            bannerTitle = UiKit.Label(rect, "Title", "", 44, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(660f, 60f), true, 3f);
+            bannerSub = UiKit.Label(rect, "Sub", "", 18, UiKit.Cream, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -28f), new Vector2(660f, 24f), false, 1f);
+            banner.alpha = 0f;
+        }
+
+        void BuildObjective()
+        {
+            objective = UiKit.Rect("Objective", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 190f), new Vector2(560f, 64f));
+            UiKit.Image(objective, "Back", UiKit.Rounded, UiKit.Navy, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 46f), true);
+            var gift = UiKit.Icon("gift");
+            UiKit.Image(objective, "Icon", gift != null ? gift : UiKit.Snowflake, UiKit.Gold, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(30f, 0f), new Vector2(30f, 30f)).preserveAspect = true;
+            objectiveText = UiKit.Label(objective, "Text", "", 19, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(14f, 0f), new Vector2(500f, 30f), false, 1f);
+            UiKit.Image(objective, "StealBack", UiKit.Rounded, new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(400f, 10f), true);
+            stealFill = UiKit.Fill(UiKit.Image(objective, "Steal", UiKit.CandyStripe, Color.white, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(396f, 6f)), Image.FillMethod.Horizontal, 0);
+            objective.gameObject.SetActive(false);
+        }
+
+        void BuildHint()
+        {
+            var rect = UiKit.Rect("Hint", root, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 120f), new Vector2(380f, 230f));
+            hint = rect.gameObject.AddComponent<CanvasGroup>();
+            UiKit.Image(rect, "Back", UiKit.Rounded, UiKit.Navy, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(380f, 230f), true);
+            UiKit.Image(rect, "Trim", UiKit.CandyStripe, Color.white, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(8f, 214f));
+            UiKit.Label(rect, "Title", "Как играть", 22, UiKit.Gold, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -14f), new Vector2(340f, 30f), true, 1f);
+            var body = UiKit.Label(rect, "Body",
+                "Собирай подарки и неси их в круг своей команды.\nВ круге соперника можно украсть подарок.\nУ кого больше подарков к концу раунда — тот победил.\n\nЛКМ стрельба · R перезарядка\nShift рывок · Ctrl/C подкат · Space прыжок\nE / F способности · Q ульта · Tab таблица",
+                16, UiKit.Cream, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -48f), new Vector2(340f, 170f), false, 0f);
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            body.lineSpacing = 1.1f;
+        }
+
+        void BuildDeath()
+        {
+            var rect = UiKit.Rect("Death", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(600f, 140f));
+            death = rect.gameObject.AddComponent<CanvasGroup>();
+            UiKit.Image(rect, "Back", UiKit.Rounded, UiKit.NavyDeep, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520f, 120f), true);
+            UiKit.Label(rect, "Title", "Тебя заморозили!", 26, UiKit.Ice, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 34f), new Vector2(500f, 34f), true, 1f);
+            deathTimer = UiKit.Label(rect, "Timer", "", 40, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(500f, 50f), true, 2f);
+            spectateLabel = UiKit.Label(rect, "Spectate", "", 15, UiKit.Cream, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -42f), new Vector2(500f, 22f), false, 1f);
+            death.alpha = 0f;
+        }
+
+        void BuildScoreboard()
+        {
+            var rect = UiKit.Rect("Scoreboard", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(980f, 480f));
+            scoreboard = rect.gameObject.AddComponent<CanvasGroup>();
+            UiKit.Image(rect, "Back", UiKit.Rounded, UiKit.NavyDeep, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(980f, 480f), true);
+            UiKit.Label(rect, "Title", "ТАБЛИЦА МАТЧА", 30, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(900f, 40f), true, 1f);
+            UiKit.Label(rect, "Head", "Игрок                    Герой                 Убийства   Смерти   Подарки", 16, new Color(1f, 1f, 1f, 0.5f), TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -66f), new Vector2(880f, 24f), false, 0f);
+            scoreboardRed = UiKit.Label(rect, "Red", "", 20, Team.Red.ToColor(), TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -96f), new Vector2(880f, 170f), false, 1f);
+            scoreboardBlue = UiKit.Label(rect, "Blue", "", 20, Team.Blue.ToColor(), TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -280f), new Vector2(880f, 170f), false, 1f);
+            scoreboard.alpha = 0f;
+        }
+
+        void Update()
+        {
+            if (root == null) return;
+            var local = HeroAvatar.Local;
+            UpdateSpectate(local);
+            UpdateTop();
+            UpdateBanner();
+            UpdateHint();
+            UpdateFeed();
+            UpdateFloaters();
+            UpdateScoreboard();
+
+            bool alive = local != null && local.Definition != null && local.Health.IsAlive;
+            SetActive(healthCard, local != null && local.Definition != null);
+            SetActive(crosshair, alive);
+            SetActive(abilities[0].Body.transform.parent.parent, alive);
+            SetActive(weaponName.transform.parent, alive);
+            SetActive(dashPips[0].transform.parent, alive);
+
+            hurtVignette.color = new Color(0.8f, 0.05f, 0.1f, Mathf.Clamp01((hurtUntil - Time.time) * 0.6f));
+            if (local == null || local.Definition == null)
+            {
+                death.alpha = 0f;
+                objective.gameObject.SetActive(false);
+                return;
+            }
+
+            if (builtFor != local.Hero.Value) ApplyHero(local);
+            UpdateHealth(local);
+            UpdateCrosshair(local);
+            UpdateAbilities(local);
+            UpdateWeapon(local);
+            UpdateObjective(local);
+            UpdateDeath(local);
+        }
+
+        void ApplyHero(HeroAvatar local)
+        {
+            builtFor = local.Hero.Value;
+            heroPortrait.texture = PortraitStudio.Get(local.Definition);
+            heroPortrait.color = heroPortrait.texture != null ? Color.white : local.Definition.color;
+            heroName.text = local.Definition.displayName.ToString().ToUpperInvariant();
+            for (int i = 0; i < 3; i++)
+            {
+                var sprite = UiKit.Icon(AbilityIcons[(int)local.Hero.Value, i]);
+                abilities[i].Icon.sprite = sprite;
+                abilities[i].Icon.enabled = sprite != null;
+                string name = local.Definition.GetAbility((AbilitySlot)i).name.ToString();
+                abilities[i].Fallback.text = sprite == null && name.Length > 0 ? name.Substring(0, 1) : "";
+            }
+        }
+
+        void UpdateTop()
+        {
+            var match = MatchManager.Instance;
+            if (match == null)
+            {
+                clock.text = "--:--";
+                return;
+            }
+
+            redScore.text = match.RedGifts.Value.ToString();
+            blueScore.text = match.BlueGifts.Value.ToString();
+            int seconds = Mathf.CeilToInt(match.PhaseRemaining);
+            clock.text = match.Phase.Value == MatchPhase.Warmup ? "--:--" : $"{seconds / 60}:{seconds % 60:00}";
+            clock.color = match.Overtime.Value ? UiKit.Candy : UiKit.Cream;
+            roundLabel.text = match.Phase.Value switch
+            {
+                MatchPhase.Warmup => "РАЗМИНКА",
+                MatchPhase.Countdown => $"РАУНД {match.Round.Value} · ГОТОВЬСЯ",
+                MatchPhase.Playing => match.Overtime.Value ? "ОВЕРТАЙМ" : $"РАУНД {match.Round.Value}",
+                MatchPhase.RoundOver => "РАУНД ОКОНЧЕН",
+                _ => "МАТЧ ОКОНЧЕН",
+            };
+
+            int toWin = match.Rules.roundsToWin;
+            for (int i = 0; i < redPips.Count; i++)
+            {
+                redPips[i].gameObject.SetActive(i < toWin);
+                bluePips[i].gameObject.SetActive(i < toWin);
+                redPips[i].color = i < match.RedRounds.Value ? UiKit.Gold : new Color(1f, 1f, 1f, 0.22f);
+                bluePips[i].color = i < match.BlueRounds.Value ? UiKit.Gold : new Color(1f, 1f, 1f, 0.22f);
+            }
+
+            for (int i = 0; i < garland.Length; i++)
+            {
+                var c = garland[i].color;
+                c.a = 0.55f + 0.45f * Mathf.Sin(Time.time * 3f + i * 1.3f);
+                garland[i].color = c;
+            }
+
+            FillSlots(redSlots, Team.Red);
+            FillSlots(blueSlots, Team.Blue);
+        }
+
+        void FillSlots(TeamSlot[] slots, Team team)
+        {
+            int index = 0;
+            foreach (var avatar in HeroAvatar.All)
+            {
+                if (avatar.Team.Value != team || index >= slots.Length) continue;
+                var slot = slots[index++];
+                slot.Frame.transform.parent.gameObject.SetActive(true);
+                var texture = PortraitStudio.Get(avatar.Definition);
+                slot.Portrait.texture = texture;
+                slot.Portrait.color = texture != null ? Color.white : (avatar.Definition != null ? avatar.Definition.color : Color.gray);
+                slot.HealthFill.fillAmount = avatar.Health.Fraction;
+                bool dead = avatar.Health.IsDead.Value;
+                slot.DeadShade.color = new Color(0f, 0f, 0f, dead ? 0.65f : 0f);
+                if (dead)
+                {
+                    double remaining = avatar.Health.RespawnAt.Value - ServerNow();
+                    slot.Label.text = Mathf.Max(0, Mathf.CeilToInt((float)remaining)).ToString();
+                }
+                else
+                {
+                    slot.Label.text = "";
+                }
+                slot.Frame.color = avatar == HeroAvatar.Local ? UiKit.Gold : team.ToColor();
+            }
+            for (; index < slots.Length; index++) slots[index].Frame.transform.parent.gameObject.SetActive(false);
+        }
+
+        void UpdateHealth(HeroAvatar local)
+        {
+            var health = local.Health;
+            healthText.text = Mathf.CeilToInt(health.Current.Value).ToString();
+            healthMax.text = $"/ {Mathf.CeilToInt(health.Max)}";
+            healthFill.fillAmount = Mathf.Lerp(healthFill.fillAmount, health.Fraction, 1f - Mathf.Exp(-14f * Time.deltaTime));
+            healthText.color = health.Fraction < 0.3f ? Color.Lerp(UiKit.Candy, Color.white, Mathf.PingPong(Time.time * 3f, 1f) * 0.4f) : UiKit.Candy;
+
+            string status = "";
+            if (local.Status.Stunned.Value) status += "ОГЛУШЁН   ";
+            if (local.Status.MoveMultiplier.Value < 0.99f) status += "ЗАМЕДЛЕН   ";
+            if (local.Status.Poisoned.Value) status += "ОТРАВЛЕН   ";
+            statusText.text = status;
+        }
+
+        void UpdateCrosshair(HeroAvatar local)
+        {
+            var weapon = local.Weapon;
+            var stats = weapon.CurrentStats;
+            bool sniper = local.Abilities.State.Value == HeroState.Sniper;
+            crosshair.localScale = Vector3.one * (sniper ? 1.3f : 1f);
+            if (stats == null) return;
+
+            if (sniper)
+            {
+                ammoArc.fillAmount = local.Abilities.StateCharges.Value / Mathf.Max(1f, local.Definition.ultimate.count);
+                ammoSmall.text = $"{local.Abilities.StateCharges.Value}";
+            }
+            else if (stats.HasInfiniteAmmo)
+            {
+                ammoArc.fillAmount = 1f;
+                ammoSmall.text = "∞";
+            }
+            else if (weapon.Reloading)
+            {
+                ammoArc.fillAmount = weapon.ReloadProgress;
+                ammoSmall.text = "...";
+            }
+            else
+            {
+                ammoArc.fillAmount = stats.magazineSize > 0 ? weapon.Ammo / (float)stats.magazineSize : 1f;
+                ammoSmall.text = $"{weapon.Ammo} / {stats.magazineSize}";
+            }
+            ammoArc.color = weapon.Reloading ? UiKit.Gold : weapon.Ammo <= Mathf.Max(1, stats.magazineSize / 4) && !stats.HasInfiniteAmmo ? UiKit.Candy : new Color(1f, 1f, 1f, 0.85f);
+
+            float hit = Mathf.Clamp01((hitUntil - Time.time) / 0.18f);
+            hitMarker.color = new Color(1f, 0.4f, 0.4f, hit);
+            hitMarker.rectTransform.localScale = Vector3.one * (1f + (1f - hit) * 0.4f);
+        }
+
+        void UpdateAbilities(HeroAvatar local)
+        {
+            var abil = local.Abilities;
+            for (int i = 0; i < 3; i++)
+            {
+                var slot = (AbilitySlot)i;
+                var ui = abilities[i];
+                bool ult = slot == AbilitySlot.Ultimate;
+                float fraction = abil.CooldownFraction(slot);
+                bool active = ult && abil.InState;
+                bool ready = ult ? abil.UltReady : fraction <= 0f;
+
+                ui.Cooldown.fillAmount = active ? 0f : fraction;
+                ui.Timer.text = active ? $"{abil.StateRemaining:0.0}"
+                    : ult ? (ready ? "" : $"{Mathf.FloorToInt(abil.UltFraction * 100f)}%")
+                    : (ready ? "" : $"{abil.CooldownRemaining(slot):0}");
+                ui.Ring.fillAmount = ult ? abil.UltFraction : ready ? 1f : 1f - fraction;
+                ui.Ring.color = ult && ready ? Color.Lerp(UiKit.Gold, Color.white, Mathf.PingPong(Time.time * 2f, 1f)) : ready ? UiKit.Gold : new Color(1f, 1f, 1f, 0.35f);
+                ui.Body.color = active ? UiKit.Ice : ready ? UiKit.Cream : new Color(0.75f, 0.74f, 0.72f);
+                float pulse = ult && ready ? 1f + Mathf.Sin(Time.time * 5f) * 0.04f : 1f;
+                ui.Body.transform.parent.localScale = Vector3.one * pulse;
+            }
+
+            float charges = local.Motor.DashCharges;
+            for (int i = 0; i < dashPips.Count; i++)
+            {
+                bool visible = i < local.Motor.MaxDashCharges;
+                dashPips[i].gameObject.SetActive(visible);
+                float fill = Mathf.Clamp01(charges - i);
+                dashPips[i].color = fill >= 1f ? UiKit.Ice : new Color(1f, 1f, 1f, 0.15f + fill * 0.35f);
+                dashPips[i].rectTransform.localScale = Vector3.one * (fill >= 1f ? 1f : 0.75f + fill * 0.2f);
+            }
+        }
+
+        void UpdateWeapon(HeroAvatar local)
+        {
+            var stats = local.Weapon.CurrentStats;
+            if (stats == null) return;
+            weaponName.text = stats.name.ToString().ToUpperInvariant();
+            if (local.Abilities.State.Value == HeroState.Sniper)
+            {
+                ammoBig.text = local.Abilities.StateCharges.Value.ToString();
+                ammoMax.text = $"/ {local.Definition.ultimate.count}";
+            }
+            else if (stats.HasInfiniteAmmo)
+            {
+                ammoBig.text = "∞";
+                ammoMax.text = "";
+            }
+            else
+            {
+                ammoBig.text = local.Weapon.Reloading ? "··" : local.Weapon.Ammo.ToString();
+                ammoMax.text = $"/ {stats.magazineSize}";
+            }
+        }
+
+        void UpdateObjective(HeroAvatar local)
+        {
+            int carried = Gift.CountCarriedBy(local);
+            var enemyZone = GiftZone.For(local.Team.Value.Opponent());
+            bool stealing = enemyZone != null && local.Health.IsAlive && enemyZone.Contains(local.transform.position) && Gift.CountInZone(enemyZone.team) > 0
+                && carried < local.Definition.giftCapacity;
+
+            bool show = carried > 0 || stealing;
+            objective.gameObject.SetActive(show);
+            if (!show) return;
+
+            if (stealing)
+            {
+                objectiveText.text = "Крадёшь подарок — стой в круге!";
+                var match = MatchManager.Instance;
+                stealProgressTimer += Time.deltaTime;
+                float steal = match != null && match.Rules.stealTime > 0f ? Mathf.Repeat(stealProgressTimer, match.Rules.stealTime) / match.Rules.stealTime : 0f;
+                stealFill.fillAmount = steal;
+            }
+            else
+            {
+                stealProgressTimer = 0f;
+                objectiveText.text = $"Несёшь подарки: {carried} / {local.Definition.giftCapacity} — беги в свой круг!";
+                stealFill.fillAmount = 0f;
+            }
+        }
+
+        float stealProgressTimer;
+
+        void UpdateDeath(HeroAvatar local)
+        {
+            bool dead = local.Health.IsDead.Value;
+            death.alpha = Mathf.MoveTowards(death.alpha, dead ? 1f : 0f, Time.deltaTime * 4f);
+            if (!dead) return;
+            double remaining = local.Health.RespawnAt.Value - ServerNow();
+            deathTimer.text = $"Возрождение через {Mathf.Max(0, Mathf.CeilToInt((float)remaining))}";
+            var cam = ThirdPersonCamera.Instance;
+            var watched = cam != null && cam.Target != null ? cam.Target.GetComponent<HeroAvatar>() : null;
+            spectateLabel.text = watched != null && watched != local ? $"Наблюдение: {NameOf(watched)}  ·  клик — следующий" : "";
+        }
+
+        void UpdateSpectate(HeroAvatar local)
+        {
+            var cam = ThirdPersonCamera.Instance;
+            if (local == null || cam == null) return;
+            if (local.Health.IsDead.Value)
+            {
+                var allies = HeroAvatar.All.FindAll(a => a != local && a.Team.Value == local.Team.Value && a.Health.IsAlive);
+                if (GameInput.PointerPressed) spectateIndex++;
+                cam.Target = allies.Count > 0 ? allies[spectateIndex % allies.Count].transform : local.transform;
+            }
+            else if (cam.Target != local.transform)
+            {
+                cam.SnapBehind(local.transform);
+            }
+        }
+
+        void UpdateBanner()
+        {
+            var match = MatchManager.Instance;
+            string title = null;
+            string sub = null;
+            if (match != null)
+            {
+                int seconds = Mathf.CeilToInt(match.PhaseRemaining);
+                switch (match.Phase.Value)
+                {
+                    case MatchPhase.Countdown:
+                        title = seconds > 0 ? seconds.ToString() : "ВПЕРЁД!";
+                        sub = $"Раунд {match.Round.Value} · собери больше подарков";
+                        break;
+                    case MatchPhase.RoundOver:
+                        title = match.LastWinner.Value == Team.None ? "НИЧЬЯ" : $"{match.LastWinner.Value.DisplayName().ToUpperInvariant()} ВЗЯЛИ РАУНД";
+                        sub = $"Счёт по раундам {match.RedRounds.Value} : {match.BlueRounds.Value}";
+                        break;
+                    case MatchPhase.MatchOver:
+                        title = match.RedRounds.Value == match.BlueRounds.Value ? "НИЧЬЯ!" : $"ПОБЕДА: {(match.RedRounds.Value > match.BlueRounds.Value ? Team.Red : Team.Blue).DisplayName().ToUpperInvariant()}";
+                        sub = "С Новым годом! Новый матч скоро начнётся";
+                        break;
+                    case MatchPhase.Warmup:
+                        title = "РАЗМИНКА";
+                        sub = "Выбери героя — матч скоро начнётся";
+                        break;
+                }
+            }
+
+            banner.alpha = Mathf.MoveTowards(banner.alpha, title != null ? 1f : 0f, Time.deltaTime * 4f);
+            if (title != null)
+            {
+                bannerTitle.text = title;
+                bannerSub.text = sub;
+            }
+        }
+
+        void UpdateHint()
+        {
+            var match = MatchManager.Instance;
+            bool show = match == null || match.Phase.Value is MatchPhase.Warmup or MatchPhase.Countdown
+                || (match.Phase.Value == MatchPhase.Playing && match.Round.Value == 1 && match.Rules.roundDuration - match.PhaseRemaining < 25f);
+            hint.alpha = Mathf.MoveTowards(hint.alpha, show ? 1f : 0f, Time.deltaTime * 2f);
+        }
+
+        void UpdateScoreboard()
+        {
+            bool show = GameInput.ScoreboardHeld;
+            scoreboard.alpha = Mathf.MoveTowards(scoreboard.alpha, show ? 1f : 0f, Time.deltaTime * 10f);
+            if (!show) return;
+            scoreboardRed.text = TeamTable(Team.Red);
+            scoreboardBlue.text = TeamTable(Team.Blue);
+        }
+
+        string TeamTable(Team team)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine(team.DisplayName().ToUpperInvariant());
+            foreach (var session in PlayerSession.All)
+            {
+                if (session.Team.Value != team) continue;
+                string hero = session.HasHero.Value && roster != null && roster.TryGet(session.Hero.Value, out var def) ? def.displayName.ToString() : "—";
+                string name = session.DisplayName + (session.IsBot.Value ? " (бот)" : "");
+                sb.AppendLine($"{Pad(name, 24)}{Pad(hero, 22)}{Pad(session.Kills.Value.ToString(), 11)}{Pad(session.Deaths.Value.ToString(), 9)}{session.GiftsDelivered.Value}");
+            }
+            return sb.ToString();
+        }
+
+        static string Pad(string value, int width) => value.Length >= width ? value[..(width - 1)] + " " : value.PadRight(width);
+
+        void OnAnyDamaged(Health target, float amount, Vector3 point, ulong attackerId)
+        {
+            var local = HeroAvatar.Local;
+            if (local == null || root == null) return;
+            if (attackerId == local.NetworkObjectId && target.Avatar != local)
+            {
+                hitUntil = Time.time + 0.18f;
+                SpawnFloater(point, amount);
+            }
+            if (target.Avatar == local) hurtUntil = Time.time + 0.45f;
+        }
+
+        void SpawnFloater(Vector3 world, float amount)
+        {
+            var label = UiKit.Label(root, "Damage", Mathf.RoundToInt(amount).ToString(), amount >= 60f ? 34 : 26, amount >= 60f ? UiKit.Gold : Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 40f), true, 2f);
+            floaters.Add(new Floater { Label = label, World = world + Random.insideUnitSphere * 0.3f, Time = Time.time });
+        }
+
+        void UpdateFloaters()
+        {
+            var cam = Camera.main;
+            for (int i = floaters.Count - 1; i >= 0; i--)
+            {
+                var f = floaters[i];
+                float age = Time.time - f.Time;
+                if (age > 0.9f || cam == null)
+                {
+                    Destroy(f.Label.gameObject);
+                    floaters.RemoveAt(i);
+                    continue;
+                }
+                Vector3 screen = cam.WorldToScreenPoint(f.World + Vector3.up * (0.6f + age * 1.4f));
+                if (screen.z < 0f)
+                {
+                    f.Label.enabled = false;
+                    continue;
+                }
+                f.Label.enabled = true;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out var local);
+                var rect = f.Label.rectTransform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = local;
+                var color = f.Label.color;
+                color.a = 1f - Mathf.Clamp01((age - 0.5f) / 0.4f);
+                f.Label.color = color;
+                rect.localScale = Vector3.one * (1f + Mathf.Max(0f, 0.15f - age) * 3f);
+            }
+        }
+
+        void OnAnyKilled(HeroAvatar killer, HeroAvatar victim)
+        {
+            if (feedRoot == null) return;
+            var entry = UiKit.Rect("Entry", feedRoot, new Vector2(1f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(440f, 38f));
+            UiKit.Image(entry, "Back", UiKit.Rounded, UiKit.Navy, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(440f, 34f), true);
+            bool suicide = killer == null || killer == victim;
+            if (!suicide)
+                UiKit.Label(entry, "Killer", NameOf(killer), 17, killer.Team.Value.ToColor(), TextAnchor.MiddleRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-250f, 0f), new Vector2(180f, 30f), false, 1f);
+            var skull = UiKit.Icon("skull");
+            UiKit.Image(entry, "Icon", skull != null ? skull : UiKit.Snowflake, UiKit.Cream, new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-232f, 0f), new Vector2(24f, 24f)).preserveAspect = true;
+            UiKit.Label(entry, "Victim", NameOf(victim), 17, victim != null ? victim.Team.Value.ToColor() : Color.white, TextAnchor.MiddleLeft, new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-214f, 0f), new Vector2(200f, 30f), false, 1f);
+            feed.Insert(0, new FeedEntry { Rect = entry, Time = Time.time });
+            while (feed.Count > 5)
+            {
+                Destroy(feed[^1].Rect.gameObject);
+                feed.RemoveAt(feed.Count - 1);
+            }
+        }
+
+        void UpdateFeed()
+        {
+            for (int i = feed.Count - 1; i >= 0; i--)
+            {
+                float age = Time.time - feed[i].Time;
+                if (age > 7f)
+                {
+                    Destroy(feed[i].Rect.gameObject);
+                    feed.RemoveAt(i);
+                    continue;
+                }
+                var rect = feed[i].Rect;
+                rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, new Vector2(0f, -i * 42f), 1f - Mathf.Exp(-12f * Time.deltaTime));
+            }
+        }
+
+        static string NameOf(HeroAvatar avatar)
+        {
+            if (avatar == null) return "?";
+            string hero = avatar.Definition != null ? avatar.Definition.displayName.ToString() : "";
+            return avatar.TryGetSession(out var session) ? $"{session.DisplayName} · {hero}" : hero;
+        }
+
+        static double ServerNow()
+        {
+            var manager = NetworkManager.Singleton;
+            return manager != null && manager.IsListening ? manager.ServerTime.Time : 0;
+        }
+
+        static void SetActive(Transform target, bool active)
+        {
+            if (target != null && target.gameObject.activeSelf != active) target.gameObject.SetActive(active);
+        }
+    }
+}

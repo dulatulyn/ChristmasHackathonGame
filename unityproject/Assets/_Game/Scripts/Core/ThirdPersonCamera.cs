@@ -23,6 +23,7 @@ namespace Christmas.Core
         public Ray AimRay => new(transform.position, transform.forward);
 
         float defaultFov;
+        float heightDrop;
 
         void Awake()
         {
@@ -40,8 +41,13 @@ namespace Christmas.Core
 
         void LateUpdate()
         {
-            float fov = FovOverride > 0f ? FovOverride : defaultFov;
-            Camera.fieldOfView = Mathf.Lerp(Camera.fieldOfView, fov, 1f - Mathf.Exp(-12f * Time.deltaTime));
+            var local = Heroes.HeroAvatar.Local;
+            var moveState = local != null && Target == local.transform ? local.Motor.State.Value : Heroes.MoveState.Grounded;
+            float kick = moveState == Heroes.MoveState.Dash ? 9f : moveState == Heroes.MoveState.Slide ? 6f : 0f;
+            float fov = FovOverride > 0f ? FovOverride : defaultFov + kick;
+            Camera.fieldOfView = Mathf.Lerp(Camera.fieldOfView, fov, 1f - Mathf.Exp(-10f * Time.deltaTime));
+            float targetDrop = moveState is Heroes.MoveState.Slide or Heroes.MoveState.Crouch ? 0.65f : 0f;
+            heightDrop = Mathf.Lerp(heightDrop, targetDrop, 1f - Mathf.Exp(-12f * Time.deltaTime));
             if (Target == null) return;
 
             float look = FovOverride > 0f ? FovOverride / defaultFov : 1f;
@@ -53,7 +59,7 @@ namespace Christmas.Core
             }
 
             Quaternion rotation = Quaternion.Euler(Pitch, Yaw, 0f);
-            Vector3 pivot = Target.position + Quaternion.Euler(0f, Yaw, 0f) * shoulderOffset;
+            Vector3 pivot = Target.position + Quaternion.Euler(0f, Yaw, 0f) * (shoulderOffset - Vector3.up * heightDrop);
             Vector3 back = rotation * Vector3.back;
             float actualDistance = distance;
             if (Physics.SphereCast(pivot, collisionRadius, back, out var hit, distance, collisionMask, QueryTriggerInteraction.Ignore))
