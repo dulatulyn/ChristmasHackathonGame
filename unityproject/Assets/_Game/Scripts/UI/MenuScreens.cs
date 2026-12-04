@@ -59,6 +59,7 @@ namespace Christmas.UI
         bool pendingQuickPlay;
         int pendingRoom = -1;
         float nextRoomRefresh;
+        bool leaving;
         Text status;
         Text serverInfo;
         Text detailName;
@@ -115,7 +116,15 @@ namespace Christmas.UI
         {
             var manager = NetworkManager.Singleton;
             if (manager == null || manager.IsServer || status == null) return;
-            status.text = string.IsNullOrEmpty(manager.DisconnectReason) ? UiText.Get("failed") : manager.DisconnectReason;
+            if (leaving)
+            {
+                leaving = false;
+                status.text = "";
+                return;
+            }
+            string reason = manager.DisconnectReason;
+            bool readable = !string.IsNullOrEmpty(reason) && !reason.Contains("[");
+            status.text = readable ? reason : UiText.Get(manager.IsConnectedClient ? "connection_lost" : "failed");
         }
 
         void Build()
@@ -636,6 +645,8 @@ namespace Christmas.UI
 
         void Leave()
         {
+            leaving = NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening;
+            if (status != null) status.text = "";
             paused = false;
             choosingHero = false;
             NetworkLauncher.Instance?.Stop();

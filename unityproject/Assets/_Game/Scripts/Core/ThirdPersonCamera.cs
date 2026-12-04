@@ -33,13 +33,17 @@ namespace Christmas.Core
             Instance = this;
             Camera = GetComponent<Camera>();
             defaultFov = Camera.fieldOfView;
+            if (!PostProcessingSupported())
+            {
+                UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(Camera).renderPostProcessing = false;
+                Debug.LogWarning("Post-processing shader unavailable, rendering without post effects");
+            }
             int detail = LayerMask.NameToLayer("Detail");
             if (detail >= 0)
             {
                 var distances = new float[32];
                 distances[detail] = detailCullDistance;
                 Camera.layerCullDistances = distances;
-                Camera.layerCullSpherical = true;
             }
         }
 
@@ -82,6 +86,12 @@ namespace Christmas.Core
                 actualDistance = Mathf.Max(0.3f, hit.distance);
             }
             transform.SetPositionAndRotation(pivot + back * actualDistance, rotation);
+        }
+
+        static bool PostProcessingSupported()
+        {
+            var shader = Shader.Find("Hidden/Universal Render Pipeline/UberPost");
+            return shader != null && shader.isSupported;
         }
 
         public void SnapBehind(Transform target)

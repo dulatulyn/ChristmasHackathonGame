@@ -41,6 +41,7 @@ namespace Christmas.UI
             ["role_Support"] = new("ПОДДЕРЖКА", "ҚОЛДАУ", "SUPPORT"),
             ["credits"] = new("Terricon Christmas Hackathon · 2026", "Terricon Christmas Hackathon · 2026", "Terricon Christmas Hackathon · 2026"),
             ["failed"] = new("Не удалось подключиться", "Қосылу мүмкін болмады", "Connection failed"),
+            ["connection_lost"] = new("Соединение с сервером потеряно", "Сервермен байланыс үзілді", "Connection to the server was lost"),
             ["play_online"] = new("ИГРАТЬ ОНЛАЙН", "ОНЛАЙН ОЙНАУ", "PLAY ONLINE"),
             ["servers"] = new("СЕРВЕРЫ", "СЕРВЕРЛЕР", "SERVERS"),
             ["servers_title"] = new("ПУБЛИЧНЫЕ СЕРВЕРЫ", "АШЫҚ СЕРВЕРЛЕР", "PUBLIC SERVERS"),

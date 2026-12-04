@@ -10,7 +10,7 @@ __DOMAIN__ {
 		header @wasm Content-Type application/wasm
 		@unityweb path *.unityweb
 		header @unityweb Content-Encoding br
-		@page path / /index.html
+		@page path / /index.html /Build/* /TemplateData/*
 		header @page Cache-Control "no-cache"
 		file_server
 	}
