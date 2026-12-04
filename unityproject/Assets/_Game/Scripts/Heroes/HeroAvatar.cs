@@ -19,6 +19,7 @@ namespace Christmas.Heroes
         [SerializeField] Renderer[] tintedRenderers;
         [SerializeField] Renderer teamMarker;
         [SerializeField] Transform aimOrigin;
+        [SerializeField] Transform modelRoot;
 
         public readonly NetworkVariable<HeroId> Hero = new();
         public readonly NetworkVariable<Team> Team = new();
@@ -27,12 +28,21 @@ namespace Christmas.Heroes
 
         public HeroDefinition Definition { get; private set; }
         public HeroMotor Motor { get; private set; }
+        public Combat.Health Health { get; private set; }
+        public Combat.StatusEffects Status { get; private set; }
+        public Combat.HeroWeapon Weapon { get; private set; }
+        public HeroAbilities Abilities { get; private set; }
+        public Transform ModelRoot => modelRoot;
         public Transform AimOrigin => aimOrigin != null ? aimOrigin : transform;
         public bool IsLocalHuman => IsOwner && !IsBot.Value;
 
         void Awake()
         {
             Motor = GetComponent<HeroMotor>();
+            Health = GetComponent<Combat.Health>();
+            Status = GetComponent<Combat.StatusEffects>();
+            Weapon = GetComponent<Combat.HeroWeapon>();
+            Abilities = GetComponent<HeroAbilities>();
         }
 
         PlayerSession pendingSession;

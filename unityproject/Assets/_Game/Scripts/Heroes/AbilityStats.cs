@@ -29,5 +29,7 @@ namespace Christmas.Heroes
         [Min(0)] public float statusStrength;
         [Min(0)] public float statusDuration;
         [Range(0, 1)] public float instantKillChance;
+
+        public AbilityStats Clone() => (AbilityStats)MemberwiseClone();
     }
 }

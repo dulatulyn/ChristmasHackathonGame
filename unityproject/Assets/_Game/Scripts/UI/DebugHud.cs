@@ -1,0 +1,211 @@
+using System.Collections.Generic;
+using Christmas.Combat;
+using Christmas.Core;
+using Christmas.Heroes;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace Christmas.UI
+{
+    public class DebugHud : MonoBehaviour
+    {
+        struct FeedEntry
+        {
+            public string Text;
+            public Color Color;
+            public float Time;
+        }
+
+        const float FeedLifetime = 6f;
+
+        readonly List<FeedEntry> feed = new();
+        float hitMarkerUntil;
+        float hurtUntil;
+        int spectateIndex;
+        GUIStyle center;
+        GUIStyle big;
+        GUIStyle right;
+        Texture2D white;
+
+        void OnEnable()
+        {
+            Health.AnyDamaged += OnAnyDamaged;
+            Health.AnyKilled += OnAnyKilled;
+        }
+
+        void OnDisable()
+        {
+            Health.AnyDamaged -= OnAnyDamaged;
+            Health.AnyKilled -= OnAnyKilled;
+        }
+
+        void OnAnyDamaged(Health target, float amount, Vector3 point, ulong attackerId)
+        {
+            var local = HeroAvatar.Local;
+            if (local == null) return;
+            if (attackerId == local.NetworkObjectId && target.Avatar != local) hitMarkerUntil = Time.time + 0.15f;
+            if (target.Avatar == local) hurtUntil = Time.time + 0.25f;
+        }
+
+        void OnAnyKilled(HeroAvatar killer, HeroAvatar victim)
+        {
+            string killerName = NameOf(killer);
+            string victimName = NameOf(victim);
+            string text = killer == null || killer == victim ? $"{victimName} выбыл" : $"{killerName}  ✕  {victimName}";
+            feed.Add(new FeedEntry { Text = text, Color = killer != null ? killer.Team.Value.ToColor() : Color.white, Time = Time.time });
+            if (feed.Count > 6) feed.RemoveAt(0);
+        }
+
+        static string NameOf(HeroAvatar avatar)
+        {
+            if (avatar == null) return "?";
+            string hero = avatar.Definition != null ? avatar.Definition.displayName.ru : "";
+            return avatar.TryGetSession(out var session) ? $"{session.DisplayName} ({hero})" : hero;
+        }
+
+        void Update()
+        {
+            var local = HeroAvatar.Local;
+            var cam = ThirdPersonCamera.Instance;
+            if (local == null || cam == null) return;
+
+            if (local.Health.IsDead.Value)
+            {
+                var allies = HeroAvatar.All.FindAll(a => a != local && a.Team.Value == local.Team.Value && a.Health.IsAlive);
+                if (GameInput.PointerPressed) spectateIndex++;
+                cam.Target = allies.Count > 0 ? allies[spectateIndex % allies.Count].transform : local.transform;
+            }
+            else if (cam.Target != local.transform)
+            {
+                cam.SnapBehind(local.transform);
+            }
+        }
+
+        void OnGUI()
+        {
+            EnsureStyles();
+            var local = HeroAvatar.Local;
+            if (local == null || local.Definition == null) return;
+            float w = Screen.width;
+            float h = Screen.height;
+
+            if (Time.time < hurtUntil) Box(new Rect(0, 0, w, h), new Color(0.8f, 0f, 0f, 0.18f));
+
+            DrawFeed(w);
+
+            if (local.Health.IsDead.Value)
+            {
+                double remaining = local.Health.RespawnAt.Value - (NetworkManager.Singleton != null ? NetworkManager.Singleton.ServerTime.Time : 0);
+                GUI.Label(new Rect(0, h * 0.3f, w, 40), $"Возрождение через {Mathf.Max(0, Mathf.CeilToInt((float)remaining))}", big);
+                var target = ThirdPersonCamera.Instance != null ? ThirdPersonCamera.Instance.Target : null;
+                var watched = target != null ? target.GetComponent<HeroAvatar>() : null;
+                if (watched != null && watched != local) GUI.Label(new Rect(0, h * 0.3f + 40, w, 24), $"Наблюдение: {NameOf(watched)} · клик — следующий", center);
+                return;
+            }
+
+            DrawCrosshair(w, h, local);
+            DrawHealth(h, local);
+            DrawAmmo(w, h, local);
+            DrawAbilities(w, h, local);
+        }
+
+        void DrawCrosshair(float w, float h, HeroAvatar local)
+        {
+            Color color = Time.time < hitMarkerUntil ? new Color(1f, 0.3f, 0.3f) : Color.white;
+            float size = local.Abilities.State.Value == HeroState.Sniper ? 10f : 6f;
+            Box(new Rect(w / 2 - 1, h / 2 - size - 4, 2, size), color);
+            Box(new Rect(w / 2 - 1, h / 2 + 4, 2, size), color);
+            Box(new Rect(w / 2 - size - 4, h / 2 - 1, size, 2), color);
+            Box(new Rect(w / 2 + 4, h / 2 - 1, size, 2), color);
+        }
+
+        void DrawHealth(float h, HeroAvatar local)
+        {
+            var health = local.Health;
+            Rect frame = new(24, h - 70, 280, 26);
+            Box(frame, new Color(0f, 0f, 0f, 0.55f));
+            Box(new Rect(frame.x + 2, frame.y + 2, (frame.width - 4) * health.Fraction, frame.height - 4), Color.Lerp(new Color(0.9f, 0.2f, 0.2f), new Color(0.3f, 0.9f, 0.4f), health.Fraction));
+            GUI.Label(frame, $"{Mathf.CeilToInt(health.Current.Value)} / {Mathf.CeilToInt(health.Max)}", center);
+            GUI.Label(new Rect(24, h - 98, 400, 24), $"{local.Definition.displayName.ru} · {local.Team.Value.DisplayName()}{StatusText(local)}");
+        }
+
+        static string StatusText(HeroAvatar local)
+        {
+            string s = "";
+            if (local.Status.Stunned.Value) s += " · оглушён";
+            if (local.Status.MoveMultiplier.Value < 0.99f) s += " · замедлен";
+            if (local.Status.Poisoned.Value) s += " · отравлен";
+            return s;
+        }
+
+        void DrawAmmo(float w, float h, HeroAvatar local)
+        {
+            var weapon = local.Weapon;
+            var stats = weapon.CurrentStats;
+            if (stats == null) return;
+            string text;
+            if (local.Abilities.State.Value == HeroState.Sniper) text = $"Снайперка: {local.Abilities.StateCharges.Value}";
+            else if (stats.HasInfiniteAmmo) text = "∞";
+            else if (weapon.Reloading) text = $"Перезарядка {Mathf.RoundToInt(weapon.ReloadProgress * 100)}%";
+            else text = $"{weapon.Ammo} / {stats.magazineSize}";
+            GUI.Label(new Rect(w - 324, h - 70, 300, 26), $"{stats.name.ru}   {text}", right);
+        }
+
+        void DrawAbilities(float w, float h, HeroAvatar local)
+        {
+            var abilities = local.Abilities;
+            var def = local.Definition;
+            string[] keys = { "Shift", "E", "Q" };
+            AbilitySlot[] slots = { AbilitySlot.Ability1, AbilitySlot.Ability2, AbilitySlot.Ultimate };
+            float size = 74f;
+            float x0 = w / 2 - (size * 3 + 16) / 2;
+            for (int i = 0; i < 3; i++)
+            {
+                Rect r = new(x0 + i * (size + 8), h - size - 24, size, size);
+                var stats = def.GetAbility(slots[i]);
+                float fraction = abilities.CooldownFraction(slots[i]);
+                bool ready = slots[i] == AbilitySlot.Ultimate ? abilities.UltReady : fraction <= 0f;
+                Box(r, ready ? new Color(0.15f, 0.45f, 0.25f, 0.85f) : new Color(0f, 0f, 0f, 0.6f));
+                if (!ready) Box(new Rect(r.x, r.y + r.height * (1f - fraction), r.width, r.height * fraction), new Color(1f, 1f, 1f, 0.12f));
+
+                string status = slots[i] == AbilitySlot.Ultimate
+                    ? (abilities.State.Value != HeroState.None ? $"{abilities.StateRemaining:0.0}" : $"{Mathf.FloorToInt(abilities.UltFraction * 100)}%")
+                    : (ready ? "" : $"{abilities.CooldownRemaining(slots[i]):0.0}");
+                GUI.Label(new Rect(r.x, r.y + 4, r.width, 20), keys[i], center);
+                GUI.Label(new Rect(r.x + 2, r.y + 24, r.width - 4, 30), stats.name.ru, center);
+                GUI.Label(new Rect(r.x, r.y + r.height - 24, r.width, 20), status, center);
+            }
+        }
+
+        void DrawFeed(float w)
+        {
+            float y = 16f;
+            for (int i = feed.Count - 1; i >= 0; i--)
+            {
+                if (Time.time - feed[i].Time > FeedLifetime) continue;
+                var previous = GUI.color;
+                GUI.color = feed[i].Color;
+                GUI.Label(new Rect(w - 420, y, 400, 22), feed[i].Text, right);
+                GUI.color = previous;
+                y += 22f;
+            }
+        }
+
+        void Box(Rect rect, Color color)
+        {
+            var previous = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, white);
+            GUI.color = previous;
+        }
+
+        void EnsureStyles()
+        {
+            if (white != null) return;
+            white = Texture2D.whiteTexture;
+            center = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontSize = 12 };
+            big = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 28, fontStyle = FontStyle.Bold };
+            right = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight, fontSize = 14 };
+        }
+    }
+}

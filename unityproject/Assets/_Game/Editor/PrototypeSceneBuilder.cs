@@ -1,3 +1,4 @@
+using Christmas.Combat;
 using Christmas.Core;
 using Christmas.GameMode;
 using Christmas.Heroes;
@@ -57,6 +58,7 @@ namespace Christmas.EditorTools
             var wood = GetMaterial("M_Wood", new Color(0.52f, 0.33f, 0.2f), 0.15f);
             var body = GetMaterial("M_HeroBody", Color.white, 0.45f);
             var dark = GetMaterial("M_Dark", new Color(0.08f, 0.09f, 0.12f), 0.6f);
+            BuildFxLibrary(body);
 
             var sessionPrefab = BuildSessionPrefab();
             var avatarPrefab = BuildAvatarPrefab(roster, body, dark);
@@ -98,9 +100,15 @@ namespace Christmas.EditorTools
 
             root.AddComponent<HeroMotor>();
             var avatar = root.AddComponent<HeroAvatar>();
+            root.AddComponent<Health>();
+            root.AddComponent<StatusEffects>();
+            root.AddComponent<HeroWeapon>();
+            root.AddComponent<HeroAbilities>();
 
-            var bodyMesh = Primitive(PrimitiveType.Capsule, "Body", root.transform, new Vector3(0f, 0.9f, 0f), new Vector3(0.8f, 0.9f, 0.8f), body);
-            Primitive(PrimitiveType.Cube, "Visor", root.transform, new Vector3(0f, 1.45f, 0.33f), new Vector3(0.5f, 0.14f, 0.12f), dark);
+            var model = new GameObject("Model").transform;
+            model.SetParent(root.transform, false);
+            var bodyMesh = Primitive(PrimitiveType.Capsule, "Body", model, new Vector3(0f, 0.9f, 0f), new Vector3(0.8f, 0.9f, 0.8f), body);
+            Primitive(PrimitiveType.Cube, "Visor", model, new Vector3(0f, 1.45f, 0.33f), new Vector3(0.5f, 0.14f, 0.12f), dark);
             var ring = Primitive(PrimitiveType.Cylinder, "TeamRing", root.transform, new Vector3(0f, 0.03f, 0f), new Vector3(1.1f, 0.02f, 1.1f), body);
             var aim = new GameObject("AimOrigin").transform;
             aim.SetParent(root.transform, false);
@@ -113,6 +121,7 @@ namespace Christmas.EditorTools
             tinted.GetArrayElementAtIndex(0).objectReferenceValue = bodyMesh.GetComponent<Renderer>();
             so.FindProperty("teamMarker").objectReferenceValue = ring.GetComponent<Renderer>();
             so.FindProperty("aimOrigin").objectReferenceValue = aim;
+            so.FindProperty("modelRoot").objectReferenceValue = model;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return SavePrefab(root, $"{HeroPrefabFolder}/HeroAvatar.prefab").GetComponent<HeroAvatar>();
@@ -187,10 +196,48 @@ namespace Christmas.EditorTools
             SetRef(net.AddComponent<NetworkLauncher>(), "settings", settings);
             SetRef(net.AddComponent<DebugNetworkMenu>(), "roster", roster);
 
-            SetRef(new GameObject("AvatarSpawner").AddComponent<AvatarSpawner>(), "avatarPrefab", avatarPrefab);
+            var game = new GameObject("GameMode");
+            SetRef(game.AddComponent<AvatarSpawner>(), "avatarPrefab", avatarPrefab);
+            SetRef(game.AddComponent<RespawnController>(), "rules", AssetDatabase.LoadAssetAtPath<GameRules>($"{DataRoot}/GameRules.asset"));
+            game.AddComponent<DebugHud>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        static void BuildFxLibrary(Material solid)
+        {
+            GameDataGenerator.EnsureFolder("Assets/_Game/Resources");
+            var glow = GetTransparentMaterial("M_FxGlow", "Universal Render Pipeline/Unlit", false);
+            var line = GetTransparentMaterial("M_FxLine", "Universal Render Pipeline/Particles/Unlit", true);
+            var library = GameDataGenerator.LoadOrCreate<FxLibrary>("Assets/_Game/Resources/FxLibrary.asset");
+            library.solid = solid;
+            library.glow = glow;
+            library.line = line;
+            EditorUtility.SetDirty(library);
+        }
+
+        static Material GetTransparentMaterial(string name, string shaderName, bool additive)
+        {
+            string path = $"{MaterialFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find(shaderName));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = Shader.Find(shaderName);
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", additive ? 2f : 0f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            material.SetFloat("_ZWrite", 0f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            material.SetColor("_BaseColor", Color.white);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         static void ConfigurePlayer()

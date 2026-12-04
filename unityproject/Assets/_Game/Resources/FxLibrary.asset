@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ce084e4b12254bd88fce67d0b4c25fc, type: 3}
+  m_Name: FxLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::Christmas.Combat.FxLibrary
+  solid: {fileID: 2100000, guid: 8a1f94d6e846a4322a7ed9e6514d1125, type: 2}
+  glow: {fileID: 2100000, guid: 6e8786955266d48949fec292232a4b84, type: 2}
+  line: {fileID: 2100000, guid: f3bb4d4ddb3ef45778056eef0628d883, type: 2}

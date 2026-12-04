@@ -18,13 +18,17 @@ namespace Christmas.Core
         public float Yaw { get; private set; }
         public float Pitch { get; private set; } = 10f;
         public Transform Target { get; set; }
+        public float FovOverride { get; set; }
         public Camera Camera { get; private set; }
         public Ray AimRay => new(transform.position, transform.forward);
+
+        float defaultFov;
 
         void Awake()
         {
             Instance = this;
             Camera = GetComponent<Camera>();
+            defaultFov = Camera.fieldOfView;
         }
 
         void Update()
@@ -36,11 +40,14 @@ namespace Christmas.Core
 
         void LateUpdate()
         {
+            float fov = FovOverride > 0f ? FovOverride : defaultFov;
+            Camera.fieldOfView = Mathf.Lerp(Camera.fieldOfView, fov, 1f - Mathf.Exp(-12f * Time.deltaTime));
             if (Target == null) return;
 
+            float look = FovOverride > 0f ? FovOverride / defaultFov : 1f;
             if (Cursor.lockState == CursorLockMode.Locked)
             {
-                Vector2 delta = GameInput.Look * sensitivity;
+                Vector2 delta = GameInput.Look * sensitivity * look;
                 Yaw = Mathf.Repeat(Yaw + delta.x, 360f);
                 Pitch = Mathf.Clamp(Pitch - delta.y, minPitch, maxPitch);
             }

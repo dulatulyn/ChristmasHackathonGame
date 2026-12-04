@@ -17,6 +17,9 @@ namespace Christmas.Heroes
         HeroAvatar avatar;
         NetworkTransform networkTransform;
         Vector3 planarVelocity;
+        Vector3 pullTarget;
+        float pullSpeed;
+        float pullEndTime;
         Vector3 externalVelocity;
         float verticalVelocity;
 
@@ -41,13 +44,28 @@ namespace Christmas.Heroes
             Simulate(Time.deltaTime);
         }
 
+        bool Mobile => CanMove && avatar.Health.IsAlive && !avatar.Status.Stunned.Value;
+
+        public float EffectiveSpeedMultiplier => SpeedMultiplier * avatar.Status.MoveMultiplier.Value * avatar.Abilities.SpeedMultiplier;
+
+        public void StartPull(Vector3 target, float speed, float maxTime)
+        {
+            pullTarget = target;
+            pullSpeed = speed;
+            pullEndTime = Time.time + maxTime;
+            verticalVelocity = 0f;
+        }
+
         void Simulate(float dt)
         {
+            if (!controller.enabled) return;
             ReadIntent(out float yaw, out Vector2 move, out bool jump);
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
+            if (Time.time < pullEndTime && SimulatePull(dt)) return;
+
             var definition = avatar.Definition;
-            float speed = (definition != null ? definition.moveSpeed : 5f) * SpeedMultiplier;
+            float speed = (definition != null ? definition.moveSpeed : 5f) * EffectiveSpeedMultiplier;
             Vector3 wish = transform.rotation * new Vector3(move.x, 0f, move.y);
             wish = Vector3.ClampMagnitude(wish, 1f) * speed;
 
@@ -70,16 +88,32 @@ namespace Christmas.Heroes
             if (avatar.IsBot.Value)
             {
                 yaw = BotYaw;
-                move = CanMove ? BotMoveInput : Vector2.zero;
-                jump = CanMove && BotJump;
+                move = Mobile ? BotMoveInput : Vector2.zero;
+                jump = Mobile && BotJump;
                 BotJump = false;
                 return;
             }
 
             var cam = ThirdPersonCamera.Instance;
             yaw = cam != null ? cam.Yaw : transform.eulerAngles.y;
-            move = CanMove ? GameInput.Move : Vector2.zero;
-            jump = CanMove && GameInput.JumpPressed;
+            move = Mobile ? GameInput.Move : Vector2.zero;
+            jump = Mobile && GameInput.JumpPressed;
+        }
+
+        bool SimulatePull(float dt)
+        {
+            Vector3 toTarget = pullTarget - (transform.position + Vector3.up);
+            if (toTarget.magnitude < 1.2f || !Mobile)
+            {
+                pullEndTime = 0f;
+                planarVelocity = new Vector3(toTarget.x, 0f, toTarget.z).normalized * 3f;
+                verticalVelocity = 4f;
+                return false;
+            }
+            Vector3 velocity = toTarget.normalized * pullSpeed;
+            var flags = controller.Move(velocity * dt);
+            if ((flags & CollisionFlags.Sides) != 0 && toTarget.magnitude < 3f) pullEndTime = 0f;
+            return true;
         }
 
         public void AddImpulse(Vector3 impulse)
@@ -93,7 +127,9 @@ namespace Christmas.Heroes
 
         public void Teleport(Vector3 position, Quaternion rotation)
         {
+            bool wasEnabled = controller.enabled;
             controller.enabled = false;
+            pullEndTime = 0f;
             planarVelocity = Vector3.zero;
             externalVelocity = Vector3.zero;
             verticalVelocity = 0f;
@@ -103,7 +139,7 @@ namespace Christmas.Heroes
             else
                 transform.SetPositionAndRotation(position, rotation);
 
-            controller.enabled = true;
+            controller.enabled = wasEnabled && avatar.Health.IsAlive;
             if (avatar.IsLocalHuman && ThirdPersonCamera.Instance != null) ThirdPersonCamera.Instance.SnapBehind(transform);
         }
     }

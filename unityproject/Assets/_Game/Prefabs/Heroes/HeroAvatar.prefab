@@ -31,7 +31,7 @@ Transform:
   m_LocalScale: {x: 0.8, y: 0.9, z: 0.8}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2358154147932366956}
+  m_Father: {fileID: 7925401426408286768}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &39018382115156769
 MeshFilter:
@@ -104,6 +104,10 @@ GameObject:
   - component: {fileID: 1364969763499896070}
   - component: {fileID: 7850444807672758672}
   - component: {fileID: 1299956344661276530}
+  - component: {fileID: 2998312678322774290}
+  - component: {fileID: 5266815813803669341}
+  - component: {fileID: 2869364793342549962}
+  - component: {fileID: 4953066761981248431}
   m_Layer: 0
   m_Name: HeroAvatar
   m_TagString: Untagged
@@ -124,8 +128,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 7977175769603855067}
-  - {fileID: 2426811168704702014}
+  - {fileID: 7925401426408286768}
   - {fileID: 1940473637569885923}
   - {fileID: 1198449383054396045}
   m_Father: {fileID: 0}
@@ -263,6 +266,59 @@ MonoBehaviour:
   - {fileID: 5740155290929078903}
   teamMarker: {fileID: 4902814289074669074}
   aimOrigin: {fileID: 1198449383054396045}
+  modelRoot: {fileID: 7925401426408286768}
+--- !u!114 &2998312678322774290
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3925777583162464904}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: defbc0a6b1c08471bbf4ef582f8e8e36, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Christmas.Combat.Health
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &5266815813803669341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3925777583162464904}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b594fe0d303e1430fbb299defa559458, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Christmas.Combat.StatusEffects
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &2869364793342549962
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3925777583162464904}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c0a67449acc9460bb66457af52b6edb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Christmas.Combat.HeroWeapon
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &4953066761981248431
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3925777583162464904}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f6a33bc89e6942e5ac48b487b505904, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Christmas.Heroes.HeroAbilities
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &4492054263620518564
 GameObject:
   m_ObjectHideFlags: 0
@@ -415,7 +471,7 @@ Transform:
   m_LocalScale: {x: 0.5, y: 0.14, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2358154147932366956}
+  m_Father: {fileID: 7925401426408286768}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &4777180064486638697
 MeshFilter:
@@ -474,3 +530,36 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8577889688272865181
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7925401426408286768}
+  m_Layer: 0
+  m_Name: Model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7925401426408286768
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8577889688272865181}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7977175769603855067}
+  - {fileID: 2426811168704702014}
+  m_Father: {fileID: 2358154147932366956}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
