@@ -14,6 +14,11 @@ namespace Christmas.UI
         public static readonly Color Pine = new(0.13f, 0.55f, 0.32f);
         public static readonly Color Ice = new(0.62f, 0.86f, 1f);
         public static readonly Color Ink = new(0.08f, 0.06f, 0.12f);
+        public static readonly Color PineDeep = new(0.07f, 0.29f, 0.18f);
+        public static readonly Color PineDark = new(0.04f, 0.18f, 0.11f);
+        public static readonly Color Berry = new(0.62f, 0.07f, 0.13f);
+        public static readonly Color Frost = new(0.62f, 0.8f, 0.98f, 0.88f);
+        public static readonly Color Snow = new(0.97f, 0.98f, 1f);
 
         static Sprite rounded;
         static Sprite circle;
@@ -116,6 +121,71 @@ namespace Christmas.UI
                 shadow.effectDistance = new Vector2(outline, -outline);
             }
             return label;
+        }
+
+        public static RectTransform Panel(Transform parent, string name, Color body, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, bool snowCap = true, Color? border = null, float borderWidth = 4f)
+        {
+            var holder = Rect(name, parent, anchor, pivot, position, size);
+            Image(holder, "Shadow", Rounded, new Color(0.05f, 0.02f, 0.1f, 0.45f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(5f, -6f), size, true);
+            Image(holder, "Border", Rounded, border ?? Gold, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size, true);
+            Image(holder, "Body", Rounded, body, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size - Vector2.one * borderWidth * 2f, true);
+            if (snowCap) SnowCap(holder, size.x, name.GetHashCode());
+            return holder;
+        }
+
+        public static void SnowCap(RectTransform holder, float width, int seed)
+        {
+            var random = new System.Random(seed);
+            var cap = Rect("SnowCap", holder, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(width, 20f));
+            Image(cap, "Base", Rounded, Snow, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(width - 10f, 12f), true);
+            int lumps = Mathf.Max(3, (int)(width / 46f));
+            for (int i = 0; i < lumps; i++)
+            {
+                float x = Mathf.Lerp(-width * 0.5f + 14f, width * 0.5f - 14f, (i + 0.5f) / lumps) + (float)(random.NextDouble() - 0.5) * 10f;
+                float s = 14f + (float)random.NextDouble() * 12f;
+                Image(cap, $"Lump{i}", Circle, Snow, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, 2f + (float)random.NextDouble() * 3f), new Vector2(s * 1.4f, s));
+                if (random.NextDouble() < 0.45)
+                    Image(cap, $"Drip{i}", Circle, Snow, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(x + 6f, -2f), new Vector2(7f, 10f + (float)random.NextDouble() * 8f));
+            }
+        }
+
+        public static Button Button(Transform parent, string name, string text, Color body, Color label, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, System.Action onClick, int fontSize = 24)
+        {
+            var holder = Panel(parent, name, body, anchor, pivot, position, size, false);
+            var target = holder.Find("Body").GetComponent<Image>();
+            target.raycastTarget = true;
+            var button = holder.gameObject.AddComponent<UnityEngine.UI.Button>();
+            button.targetGraphic = target;
+            var colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.15f, 1.1f, 1f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f);
+            colors.selectedColor = Color.white;
+            colors.fadeDuration = 0.08f;
+            button.colors = colors;
+            button.onClick.AddListener(() => onClick?.Invoke());
+            Label(holder, "Label", text, fontSize, label, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size, true, 0f);
+            holder.gameObject.AddComponent<ButtonBounce>();
+            return button;
+        }
+
+        public static InputField Input(Transform parent, string name, string value, string placeholder, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        {
+            var holder = Panel(parent, name, Cream, anchor, pivot, position, size, false, PineDeep, 3f);
+            var body = holder.Find("Body").GetComponent<Image>();
+            body.raycastTarget = true;
+            var text = Label(holder, "Text", "", 22, Ink, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(28f, 8f), false, 0f);
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.supportRichText = false;
+            var hint = Label(holder, "Placeholder", placeholder, 20, new Color(0.3f, 0.3f, 0.35f, 0.6f), TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(28f, 8f), false, 0f);
+            hint.fontStyle = FontStyle.Italic;
+            var field = holder.gameObject.AddComponent<InputField>();
+            field.targetGraphic = body;
+            field.textComponent = text;
+            field.placeholder = hint;
+            field.text = value;
+            field.caretColor = Berry;
+            return field;
         }
 
         static Sprite BuildRounded(int size, int radius)

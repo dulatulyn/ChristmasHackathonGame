@@ -1,4 +1,5 @@
 using Christmas.Combat;
+using Christmas.GameMode;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -38,7 +39,8 @@ namespace Christmas.Heroes
                     stateVisual = Part(PrimitiveType.Sphere, transform, new Vector3(0f, radius * 0.8f, 0f), Vector3.one * radius * 1.6f, SnowWhite);
                     break;
                 case HeroState.Snowdrift:
-                    if (model != null) model.localScale = new Vector3(modelScale.x * 1.6f, modelScale.y * 0.2f, modelScale.z * 1.6f);
+                    if (model != null) model.gameObject.SetActive(false);
+                    stateVisual = BuildSlush();
                     break;
                 case HeroState.Laser:
                     laserLine = BuildLaser();
@@ -58,6 +60,7 @@ namespace Christmas.Heroes
                 model.localScale = modelScale;
                 model.localPosition = modelPosition;
             }
+            if (model != null && !model.gameObject.activeSelf) model.gameObject.SetActive(true);
         }
 
         GameObject BuildSleigh()
@@ -69,6 +72,31 @@ namespace Christmas.Heroes
             Part(PrimitiveType.Cube, root.transform, new Vector3(0.6f, 0.1f, 0.1f), new Vector3(0.1f, 0.1f, 2.6f), new Color(0.95f, 0.8f, 0.3f));
             Part(PrimitiveType.Cube, root.transform, new Vector3(-0.6f, 0.1f, 0.1f), new Vector3(0.1f, 0.1f, 2.6f), new Color(0.95f, 0.8f, 0.3f));
             return root;
+        }
+
+        GameObject BuildSlush()
+        {
+            var root = new GameObject("Slush");
+            root.transform.SetParent(transform, false);
+            Color snow = new(0.9f, 0.95f, 1f);
+            Color ice = new(0.7f, 0.85f, 1f);
+            Part(PrimitiveType.Sphere, root.transform, new Vector3(0f, 0.08f, 0f), new Vector3(1.9f, 0.22f, 1.7f), snow);
+            Part(PrimitiveType.Sphere, root.transform, new Vector3(0.5f, 0.12f, 0.35f), new Vector3(0.8f, 0.3f, 0.7f), ice);
+            Part(PrimitiveType.Sphere, root.transform, new Vector3(-0.55f, 0.1f, -0.2f), new Vector3(0.9f, 0.26f, 0.8f), snow);
+            Part(PrimitiveType.Sphere, root.transform, new Vector3(0.1f, 0.14f, -0.6f), new Vector3(0.6f, 0.3f, 0.6f), ice);
+            Part(PrimitiveType.Sphere, root.transform, new Vector3(-0.2f, 0.2f, 0.45f), new Vector3(0.45f, 0.35f, 0.45f), snow);
+            Part(PrimitiveType.Sphere, root.transform, new Vector3(0.05f, 0.26f, 0.05f), new Vector3(0.28f, 0.12f, 0.28f), new Color(0.1f, 0.1f, 0.12f));
+            root.AddComponent<SlushWobble>();
+            return root;
+        }
+
+        float nextSlushPuff;
+
+        void UpdateSlushTrail()
+        {
+            if (State.Value != HeroState.Snowdrift || Time.time < nextSlushPuff) return;
+            nextSlushPuff = Time.time + 0.05f;
+            FxPool.Puff(transform.position + Vector3.up * 0.1f + Random.insideUnitSphere.WithY(0f) * 0.6f, 1, new Color(0.88f, 0.94f, 1f, 0.8f), 0.55f, 0.6f, 0.2f);
         }
 
         LineRenderer BuildLaser()

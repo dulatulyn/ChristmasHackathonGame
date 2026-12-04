@@ -24,12 +24,20 @@ namespace Christmas.Heroes
         [SerializeField] float airControl = 0.35f;
         [SerializeField] float externalDamping = 5f;
 
+        [Header("Jump")]
+        [SerializeField] int airJumps = 1;
+        [SerializeField] float airJumpMultiplier = 0.9f;
+        [SerializeField] float coyoteTime = 0.12f;
+
         [Header("Dash")]
-        [SerializeField] float dashSpeed = 24f;
-        [SerializeField] float dashDuration = 0.22f;
-        [SerializeField] float dashExitMultiplier = 1.3f;
-        [SerializeField] int dashCharges = 2;
-        [SerializeField] float dashRecharge = 1.8f;
+        [SerializeField] float dashSpeed = 21f;
+        [SerializeField] float dashDuration = 0.24f;
+        [SerializeField] float dashExitMultiplier = 1.55f;
+        [SerializeField] float momentumTime = 0.55f;
+        [SerializeField] float momentumFriction = 3.5f;
+        [SerializeField] float momentumTurnRate = 4f;
+        [SerializeField] int staminaCharges = 3;
+        [SerializeField] float staminaRecharge = 1.7f;
         [SerializeField] int airDashes = 1;
 
         [Header("Slide")]
@@ -63,8 +71,11 @@ namespace Christmas.Heroes
         float dashStartTime;
         float dashExitSpeed;
         Vector3 dashDirection;
-        float charges = 2f;
+        float charges = 3f;
         int airDashesLeft;
+        int airJumpsLeft;
+        float lastGroundedTime;
+        float momentumUntil;
         float slideStartTime;
         float slideEndTime;
         float nextSlideTime;
@@ -81,11 +92,12 @@ namespace Christmas.Heroes
         public bool BotCrouch { get; set; }
         public bool IsGrounded => controller.isGrounded;
         public Vector3 Velocity => planarVelocity + externalVelocity + Vector3.up * verticalVelocity;
-        public float DashCharges => charges;
-        public int MaxDashCharges => dashCharges;
+        public float Stamina => charges;
+        public int MaxStamina => staminaCharges;
         public bool DashReady => charges >= 1f && (controller.isGrounded || airDashesLeft > 0);
         public event System.Action Dashed;
         public event System.Action SlideStarted;
+        public event System.Action AirJumped;
 
         bool Mobile => CanMove && avatar.Health.IsAlive && !avatar.Status.Stunned.Value && !GameMode.MatchManager.MovementLocked;
 
@@ -140,20 +152,29 @@ namespace Christmas.Heroes
             }
 
             bool grounded = controller.isGrounded;
-            if (grounded && !wasGrounded) airDashesLeft = airDashes;
+            if (grounded)
+            {
+                lastGroundedTime = Time.time;
+                if (!wasGrounded)
+                {
+                    airDashesLeft = airDashes;
+                    airJumpsLeft = airJumps;
+                }
+            }
             wasGrounded = grounded;
 
             var definition = avatar.Definition;
             float baseSpeed = (definition != null ? definition.moveSpeed : 5f) * EffectiveSpeedMultiplier;
             Vector3 wishDir = Vector3.ClampMagnitude(transform.rotation * new Vector3(move.x, 0f, move.y), 1f);
 
-            charges = Mathf.Min(dashCharges, charges + dt / Mathf.Max(0.1f, dashRecharge));
+            charges = Mathf.Min(staminaCharges, charges + dt / Mathf.Max(0.1f, staminaRecharge));
             if (dash) TryDash(wishDir, grounded, baseSpeed);
             bool dashing = Time.time < dashEndTime;
             if (dashing)
             {
                 float t = Mathf.Clamp01((Time.time - dashStartTime) / dashDuration);
-                planarVelocity = dashDirection * Mathf.Lerp(dashSpeed, dashExitSpeed, t * t);
+                float eased = t * t * (3f - 2f * t);
+                planarVelocity = dashDirection * Mathf.Lerp(dashSpeed, dashExitSpeed, eased);
             }
 
             UpdateSlideAndCrouch(grounded, crouch, wishDir, baseSpeed, dashing);
@@ -173,7 +194,15 @@ namespace Christmas.Heroes
             {
                 float speed = baseSpeed * (crouching ? crouchSpeedMultiplier : 1f);
                 Vector3 wish = wishDir * speed;
-                if (grounded)
+                bool momentum = Time.time < momentumUntil && planarVelocity.magnitude > speed;
+                if (momentum)
+                {
+                    float current = planarVelocity.magnitude;
+                    if (wishDir.sqrMagnitude > 0.01f)
+                        planarVelocity = Vector3.RotateTowards(planarVelocity, wishDir * current, momentumTurnRate * dt, 0f);
+                    planarVelocity = Vector3.MoveTowards(planarVelocity, planarVelocity.normalized * speed, momentumFriction * dt);
+                }
+                else if (grounded)
                 {
                     bool overspeed = planarVelocity.magnitude > speed + 0.1f;
                     planarVelocity = Vector3.MoveTowards(planarVelocity, wish, (overspeed ? groundFriction : acceleration) * dt);
@@ -187,10 +216,17 @@ namespace Christmas.Heroes
                 }
             }
 
-            if (grounded && !dashing)
+            if (grounded && !dashing && verticalVelocity < 0f) verticalVelocity = -2f;
+            if (jump && !dashing)
             {
-                if (verticalVelocity < 0f) verticalVelocity = -2f;
-                if (jump) Jump(definition);
+                bool canGroundJump = grounded || Time.time - lastGroundedTime < coyoteTime;
+                if (canGroundJump && verticalVelocity <= 0.5f) Jump(definition, 1f);
+                else if (airJumpsLeft > 0)
+                {
+                    airJumpsLeft--;
+                    Jump(definition, airJumpMultiplier);
+                    AirJumped?.Invoke();
+                }
             }
 
             if (!dashing) verticalVelocity += gravity * dt;
@@ -213,6 +249,7 @@ namespace Christmas.Heroes
                 airDashesLeft--;
             }
             charges -= 1f;
+            momentumUntil = Time.time + dashDuration + momentumTime;
             dashDirection = wishDir.sqrMagnitude > 0.01f ? wishDir.normalized : transform.forward;
             float carried = Mathf.Max(0f, Vector3.Dot(planarVelocity, dashDirection));
             dashExitSpeed = Mathf.Max(baseSpeed * dashExitMultiplier, carried);
@@ -246,7 +283,8 @@ namespace Christmas.Heroes
             }
 
             crouching = !sliding && crouch && grounded;
-            ApplyHeight(sliding || crouching ? MoveState.Crouch : MoveState.Grounded);
+            bool drift = avatar.Abilities.State.Value == HeroState.Snowdrift;
+            ApplyHeight(sliding || crouching || drift ? MoveState.Crouch : MoveState.Grounded);
         }
 
         void EndSlide()
@@ -256,10 +294,12 @@ namespace Christmas.Heroes
             nextSlideTime = Time.time + slideCooldown;
         }
 
-        void Jump(HeroDefinition definition)
+        void Jump(HeroDefinition definition, float multiplier)
         {
-            float height = definition != null ? definition.jumpHeight : 1.2f;
+            float height = (definition != null ? definition.jumpHeight : 1.2f) * multiplier;
             verticalVelocity = Mathf.Sqrt(2f * -gravity * height);
+            lastGroundedTime = -10f;
+            if (Time.time < momentumUntil) momentumUntil = Time.time + momentumTime;
             if (sliding)
             {
                 planarVelocity *= slideJumpBoost;
@@ -359,7 +399,7 @@ namespace Christmas.Heroes
             controller.enabled = false;
             pullEndTime = 0f;
             dashEndTime = 0f;
-            charges = dashCharges;
+            charges = staminaCharges;
             planarVelocity = Vector3.zero;
             externalVelocity = Vector3.zero;
             verticalVelocity = 0f;

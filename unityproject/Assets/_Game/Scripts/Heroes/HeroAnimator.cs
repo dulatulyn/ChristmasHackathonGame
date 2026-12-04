@@ -23,6 +23,7 @@ namespace Christmas.Heroes
         Animator animator;
         Vector3 lastPosition;
         Vector3 smoothedVelocity;
+        Quaternion lean = Quaternion.identity;
 
         void Awake() => avatar = GetComponent<HeroAvatar>();
 
@@ -74,6 +75,32 @@ namespace Christmas.Heroes
             animator.SetBool(SlideId, state == MoveState.Slide);
             animator.SetBool(DashId, state == MoveState.Dash);
             animator.SetBool(DeadId, avatar.Health.IsDead.Value);
+            ApplyLean(state, local, ratio, dt);
+        }
+
+        void ApplyLean(MoveState state, Vector3 local, float ratio, float dt)
+        {
+            var model = avatar.ModelRoot;
+            if (model == null) return;
+            float pitch = 0f;
+            float roll = 0f;
+            if (state == MoveState.Dash)
+            {
+                pitch = Mathf.Clamp(local.z, -1f, 1f) * 16f;
+                roll = -Mathf.Clamp(local.x, -1f, 1f) * 14f;
+            }
+            else if (state == MoveState.Slide)
+            {
+                pitch = -10f;
+            }
+            else if (ratio > 1.15f)
+            {
+                pitch = Mathf.Clamp(local.z - 1f, -0.5f, 1f) * 8f;
+                roll = -Mathf.Clamp(local.x, -1f, 1f) * 6f;
+            }
+            var target = Quaternion.Euler(pitch, 0f, roll);
+            lean = Quaternion.Slerp(lean, target, 1f - Mathf.Exp(-10f * dt));
+            model.localRotation = lean;
         }
 
         void OnFired()

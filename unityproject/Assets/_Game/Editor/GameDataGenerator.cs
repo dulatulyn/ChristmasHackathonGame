@@ -103,7 +103,7 @@ namespace Christmas.EditorTools
             h.role = HeroRole.Damage;
             h.color = new Color(0.82f, 0.16f, 0.18f);
             h.maxHealth = 200;
-            h.moveSpeed = 5.5f;
+            h.moveSpeed = 4.7f;
 
             h.primary = new WeaponStats
             {
@@ -139,7 +139,7 @@ namespace Christmas.EditorTools
             h.role = HeroRole.Tank;
             h.color = new Color(0.55f, 0.32f, 0.65f);
             h.maxHealth = 300;
-            h.moveSpeed = 5f;
+            h.moveSpeed = 4.25f;
 
             h.primary = new WeaponStats
             {
@@ -176,7 +176,7 @@ namespace Christmas.EditorTools
             h.role = HeroRole.Damage;
             h.color = new Color(0.55f, 0.8f, 1f);
             h.maxHealth = 175;
-            h.moveSpeed = 6f;
+            h.moveSpeed = 5.1f;
 
             h.primary = new WeaponStats
             {
@@ -213,7 +213,7 @@ namespace Christmas.EditorTools
             h.role = HeroRole.Support;
             h.color = new Color(0.25f, 0.45f, 0.9f);
             h.maxHealth = 275;
-            h.moveSpeed = 5f;
+            h.moveSpeed = 4.25f;
             h.giftCapacity = 2;
 
             h.primary = new WeaponStats
@@ -251,7 +251,7 @@ namespace Christmas.EditorTools
             h.role = HeroRole.Support;
             h.color = new Color(0.15f, 0.62f, 0.28f);
             h.maxHealth = 200;
-            h.moveSpeed = 5.2f;
+            h.moveSpeed = 4.4f;
 
             h.primary = new WeaponStats
             {
@@ -288,20 +288,20 @@ namespace Christmas.EditorTools
             h.role = HeroRole.Tank;
             h.color = new Color(0.93f, 0.96f, 1f);
             h.maxHealth = 325;
-            h.moveSpeed = 5f;
+            h.moveSpeed = 4.25f;
 
             h.primary = new WeaponStats
             {
                 name = T("Снежкомёт", "Snowball Launcher"),
                 fireMode = FireMode.Projectile,
                 damage = 26, shotsPerSecond = 2.5f, magazineSize = 10, reloadTime = 1.8f,
-                range = 40, projectileSpeed = 35, splashRadius = 1.5f, selfBoost = 6f,
+                range = 40, projectileSpeed = 35, splashRadius = 1.6f, selfBoost = 20f,
             };
             h.ability1 = new AbilityStats
             {
                 name = T("Снежный взрыв", "Snow Burst"),
                 description = T("Взрывается под собой и летит туда, куда смотрит", "Explodes beneath himself and launches where he looks"),
-                cooldown = 8, damage = 40, radius = 3f, knockback = 14f,
+                cooldown = 8, damage = 40, radius = 3f, knockback = 17f,
             };
             h.ability2 = new AbilityStats
             {

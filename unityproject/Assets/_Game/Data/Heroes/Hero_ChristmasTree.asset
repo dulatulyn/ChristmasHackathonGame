@@ -30,7 +30,7 @@ MonoBehaviour:
   modelOffset: {x: 0, y: 0, z: 0}
   modelYaw: 0
   maxHealth: 200
-  moveSpeed: 5.2
+  moveSpeed: 4.4
   jumpHeight: 1.2
   giftCapacity: 1
   carrySpeedMultiplier: 0.85

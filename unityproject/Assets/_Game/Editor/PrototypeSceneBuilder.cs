@@ -296,7 +296,10 @@ namespace Christmas.EditorTools
             settings = AssetDatabase.LoadAssetAtPath<ConnectionSettings>($"{DataRoot}/ConnectionSettings.asset");
             roster = AssetDatabase.LoadAssetAtPath<HeroRoster>($"{DataRoot}/HeroRoster.asset");
             SetRef(net.AddComponent<NetworkLauncher>(), "settings", settings);
-            SetRef(net.AddComponent<DebugNetworkMenu>(), "roster", roster);
+            SetRef(net.AddComponent<MenuScreens>(), "roster", roster);
+            var events = new GameObject("EventSystem");
+            events.AddComponent<UnityEngine.EventSystems.EventSystem>();
+            events.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
 
             var game = new GameObject("GameMode");
             SetRef(game.AddComponent<AvatarSpawner>(), "avatarPrefab", avatarPrefab);

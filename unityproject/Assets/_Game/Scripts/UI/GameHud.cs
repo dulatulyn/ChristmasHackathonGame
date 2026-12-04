@@ -115,6 +115,13 @@ namespace Christmas.UI
         int spectateIndex;
         HeroId? builtFor;
 
+        public static string AbilityIconName(HeroId hero, int slot) => AbilityIcons[(int)hero, slot];
+
+        public void SetVisible(bool visible)
+        {
+            if (root != null && root.gameObject.activeSelf != visible) root.gameObject.SetActive(visible);
+        }
+
         void OnEnable()
         {
             Health.AnyDamaged += OnAnyDamaged;
@@ -159,14 +166,13 @@ namespace Christmas.UI
 
         void BuildTop()
         {
-            var top = UiKit.Rect("Top", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(560f, 92f));
-            UiKit.Image(top, "Plate", UiKit.Rounded, UiKit.NavyDeep, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 92f), true);
-            UiKit.Image(top, "PlateTrim", UiKit.Rounded, UiKit.Gold, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(260f, 4f), true);
+            var top = UiKit.Rect("Top", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(560f, 92f));
+            UiKit.Panel(top, "Plate", UiKit.Berry, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 92f));
 
-            var redBox = UiKit.Image(top, "RedBox", UiKit.Rounded, new Color(UiKit.Candy.r, UiKit.Candy.g, UiKit.Candy.b, 0.92f), new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-156f, 6f), new Vector2(92f, 72f), true);
-            redScore = UiKit.Label(redBox.transform, "Score", "0", 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(90f, 70f), true, 3f);
-            var blueBox = UiKit.Image(top, "BlueBox", UiKit.Rounded, new Color(0.16f, 0.4f, 0.95f, 0.92f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(156f, 6f), new Vector2(92f, 72f), true);
-            blueScore = UiKit.Label(blueBox.transform, "Score", "0", 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(90f, 70f), true, 3f);
+            var redBox = UiKit.Panel(top, "RedBox", UiKit.Candy, new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-156f, 4f), new Vector2(92f, 76f), true, UiKit.Cream);
+            redScore = UiKit.Label(redBox, "Score", "0", 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(90f, 70f), true, 3f);
+            var blueBox = UiKit.Panel(top, "BlueBox", new Color(0.14f, 0.38f, 0.9f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(156f, 4f), new Vector2(92f, 76f), true, UiKit.Cream);
+            blueScore = UiKit.Label(blueBox, "Score", "0", 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(90f, 70f), true, 3f);
 
             clock = UiKit.Label(top, "Clock", "5:00", 38, UiKit.Cream, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(200f, 44f), true, 2f);
             roundLabel = UiKit.Label(top, "Round", "РАЗМИНКА", 17, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(240f, 24f), false, 1f);
@@ -198,7 +204,7 @@ namespace Christmas.UI
             var slot = new TeamSlot();
             var holder = UiKit.Rect("Slot", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), position, new Vector2(62f, 80f));
             slot.Frame = UiKit.Image(holder, "Frame", UiKit.Circle, team.ToColor(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(58f, 58f));
-            UiKit.Image(holder, "Back", UiKit.Circle, UiKit.NavyDeep, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -3f), new Vector2(52f, 52f));
+            UiKit.Image(holder, "Back", UiKit.Circle, UiKit.PineDark, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -3f), new Vector2(52f, 52f));
             var portraitRect = UiKit.Rect("Portrait", holder, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -3f), new Vector2(52f, 52f));
             portraitRect.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             portraitRect.gameObject.AddComponent<Image>().sprite = UiKit.Circle;
@@ -207,7 +213,7 @@ namespace Christmas.UI
             slot.Portrait = raw;
             slot.DeadShade = UiKit.Image(holder, "Dead", UiKit.Circle, new Color(0f, 0f, 0f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -3f), new Vector2(52f, 52f));
             slot.Label = UiKit.Label(holder, "Label", "", 20, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -29f), new Vector2(52f, 30f), true, 2f);
-            UiKit.Image(holder, "HealthBack", UiKit.Rounded, new Color(0f, 0f, 0f, 0.7f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(50f, 9f), true);
+            UiKit.Image(holder, "HealthBack", UiKit.Rounded, UiKit.Cream, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(50f, 9f), true);
             slot.HealthFill = UiKit.Fill(UiKit.Image(holder, "Health", UiKit.Rounded, team.ToColor(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 7f), new Vector2(46f, 6f)), Image.FillMethod.Horizontal, 0);
             return slot;
         }
@@ -224,7 +230,7 @@ namespace Christmas.UI
             var mask = UiKit.Rect("PortraitMask", portraitFrame.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(94f, 94f));
             mask.gameObject.AddComponent<Image>().sprite = UiKit.Circle;
             mask.gameObject.AddComponent<Mask>().showMaskGraphic = true;
-            mask.GetComponent<Image>().color = UiKit.NavyDeep;
+            mask.GetComponent<Image>().color = UiKit.PineDark;
             heroPortrait = UiKit.Rect("Portrait", mask, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(94f, 94f)).gameObject.AddComponent<RawImage>();
             heroPortrait.raycastTarget = false;
 
@@ -247,7 +253,7 @@ namespace Christmas.UI
                 tick.rectTransform.localRotation = Quaternion.Euler(0f, 0f, i * 90f);
                 tick.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.6f);
             }
-            UiKit.Image(crosshair, "AmmoBack", UiKit.Ring, new Color(0f, 0f, 0f, 0.35f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(74f, 74f));
+            UiKit.Image(crosshair, "AmmoBack", UiKit.Ring, new Color(1f, 1f, 1f, 0.18f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(74f, 74f));
             ammoArc = UiKit.Fill(UiKit.Image(crosshair, "AmmoArc", UiKit.Ring, new Color(1f, 1f, 1f, 0.85f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(74f, 74f)), Image.FillMethod.Radial360, (int)Image.Origin360.Bottom);
             ammoSmall = UiKit.Label(crosshair, "Ammo", "", 16, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -54f), new Vector2(120f, 22f), true, 1.5f);
             hitMarker = UiKit.Image(crosshair, "Hit", UiKit.Snowflake, new Color(1f, 0.35f, 0.35f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(34f, 34f));
@@ -263,39 +269,42 @@ namespace Christmas.UI
                 float size = ult ? 104f : 86f;
                 var ui = new AbilityUi();
                 var holder = UiKit.Rect($"Ability{i}", bar, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-110f + i * 110f + (ult ? 8f : 0f), 22f), new Vector2(size, size));
-                UiKit.Image(holder, "Shadow", UiKit.Circle, new Color(0f, 0f, 0f, 0.4f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(3f, -4f), new Vector2(size, size));
+                UiKit.Image(holder, "Shadow", UiKit.Circle, new Color(0.05f, 0.02f, 0.1f, 0.45f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(3f, -4f), new Vector2(size, size));
+                UiKit.Image(holder, "Border", UiKit.Circle, UiKit.Berry, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size + 4f, size + 4f));
                 ui.Ring = UiKit.Fill(UiKit.Image(holder, "Ring", UiKit.Ring, UiKit.Gold, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size + 10f, size + 10f)), Image.FillMethod.Radial360, (int)Image.Origin360.Top);
                 ui.Body = UiKit.Image(holder, "Body", UiKit.Circle, UiKit.Cream, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
                 ui.Icon = UiKit.Image(holder, "Icon", null, UiKit.Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size * 0.62f, size * 0.62f));
                 ui.Icon.preserveAspect = true;
                 ui.Fallback = UiKit.Label(holder, "Letter", "", (int)(size * 0.38f), UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), true, 0f);
-                ui.Cooldown = UiKit.Fill(UiKit.Image(holder, "Cooldown", UiKit.Circle, new Color(0.05f, 0.06f, 0.15f, 0.72f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size)), Image.FillMethod.Radial360, (int)Image.Origin360.Top, false);
-                ui.Timer = UiKit.Label(holder, "Timer", "", (int)(size * 0.34f), Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), true, 2f);
-                var keyTag = UiKit.Image(holder, "KeyTag", UiKit.Rounded, UiKit.NavyDeep, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(34f, 24f), true);
-                ui.Key = UiKit.Label(keyTag.transform, "Key", keys[i], 16, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(34f, 24f), true, 0f);
+                ui.Cooldown = UiKit.Fill(UiKit.Image(holder, "Cooldown", UiKit.Circle, UiKit.Frost, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size)), Image.FillMethod.Radial360, (int)Image.Origin360.Top, false);
+                ui.Timer = UiKit.Label(holder, "Timer", "", (int)(size * 0.34f), Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), true, 2.5f);
+                var keyTag = UiKit.Panel(holder, "KeyTag", UiKit.PineDeep, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(38f, 28f), false, UiKit.Gold, 2f);
+                ui.Key = UiKit.Label(keyTag, "Key", keys[i], 16, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(34f, 24f), true, 0f);
                 abilities[i] = ui;
             }
 
-            var dash = UiKit.Rect("Dash", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-250f, 40f), new Vector2(80f, 70f));
-            for (int i = 0; i < 2; i++)
+            var dash = UiKit.Panel(root, "Stamina", UiKit.PineDeep, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-290f, 36f), new Vector2(150f, 62f));
+            for (int i = 0; i < 3; i++)
             {
-                UiKit.Image(dash, $"PipBack{i}", UiKit.Circle, UiKit.NavyDeep, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-19f + i * 38f, 10f), new Vector2(36f, 36f));
-                dashPips.Add(UiKit.Image(dash, $"Pip{i}", UiKit.Icon("dash") ?? UiKit.Snowflake, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-19f + i * 38f, 10f), new Vector2(26f, 26f)));
+                UiKit.Image(dash, $"PipBack{i}", UiKit.Circle, UiKit.PineDark, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-42f + i * 42f, 2f), new Vector2(36f, 36f));
+                dashPips.Add(UiKit.Image(dash, $"Pip{i}", UiKit.Snowflake, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-42f + i * 42f, 2f), new Vector2(30f, 30f)));
             }
-            var tag = UiKit.Image(dash, "KeyTag", UiKit.Rounded, UiKit.NavyDeep, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(58f, 22f), true);
-            UiKit.Label(tag.transform, "Key", "SHIFT", 13, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(58f, 22f), true, 0f);
+            var tag = UiKit.Panel(dash, "KeyTag", UiKit.Berry, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, -4f), new Vector2(70f, 24f), false, UiKit.Gold, 2f);
+            UiKit.Label(tag, "Key", "SHIFT", 13, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(66f, 22f), true, 0f);
         }
 
         void BuildWeapon()
         {
-            var panel = UiKit.Rect("Weapon", root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-46f, 40f), new Vector2(300f, 110f));
-            panel.localRotation = Quaternion.Euler(0f, 0f, -4f);
-            UiKit.Image(panel, "Back", UiKit.Rounded, UiKit.Navy, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 110f), true);
-            UiKit.Image(panel, "Trim", UiKit.Rounded, UiKit.Gold, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(260f, 4f), true);
-            weaponName = UiKit.Label(panel, "Name", "", 18, UiKit.Gold, TextAnchor.MiddleRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -10f), new Vector2(260f, 26f), false, 1f);
-            ammoBig = UiKit.Label(panel, "Ammo", "", 56, Color.white, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-96f, 8f), new Vector2(170f, 66f), true, 2f);
-            ammoMax = UiKit.Label(panel, "Max", "", 24, new Color(1f, 1f, 1f, 0.6f), TextAnchor.LowerLeft, new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(-90f, 14f), new Vector2(80f, 40f), true, 1f);
-            UiKit.Label(panel, "ReloadKey", "R — перезарядка", 13, new Color(1f, 1f, 1f, 0.55f), TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 10f), new Vector2(150f, 20f), false, 0f);
+            var panel = UiKit.Rect("Weapon", root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-46f, 40f), new Vector2(320f, 120f));
+            panel.localRotation = Quaternion.Euler(0f, 0f, -5f);
+            UiKit.Image(panel, "Shadow", UiKit.Rounded, new Color(0.05f, 0.02f, 0.1f, 0.45f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(6f, -6f), new Vector2(320f, 120f), true);
+            UiKit.Image(panel, "Stripe", UiKit.CandyStripe, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(320f, 120f));
+            UiKit.Image(panel, "Card", UiKit.Rounded, UiKit.Cream, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(304f, 104f), true);
+            UiKit.SnowCap(panel, 320f, 77);
+            weaponName = UiKit.Label(panel, "Name", "", 18, UiKit.PineDeep, TextAnchor.MiddleRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-22f, -16f), new Vector2(270f, 26f), true, 0f);
+            ammoBig = UiKit.Label(panel, "Ammo", "", 56, UiKit.Candy, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-100f, 10f), new Vector2(170f, 66f), true, 0f);
+            ammoMax = UiKit.Label(panel, "Max", "", 22, new Color(0.35f, 0.3f, 0.35f), TextAnchor.LowerLeft, new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(-94f, 16f), new Vector2(80f, 40f), true, 0f);
+            UiKit.Label(panel, "ReloadKey", "R — перезарядка", 14, new Color(0.3f, 0.28f, 0.32f), TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(22f, 16f), new Vector2(150f, 20f), false, 0f);
         }
 
         void BuildFeed()
@@ -307,8 +316,7 @@ namespace Christmas.UI
         {
             var rect = UiKit.Rect("Banner", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(900f, 140f));
             banner = rect.gameObject.AddComponent<CanvasGroup>();
-            UiKit.Image(rect, "Ribbon", UiKit.Rounded, new Color(UiKit.Candy.r * 0.8f, UiKit.Candy.g, UiKit.Candy.b, 0.92f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 96f), true);
-            UiKit.Image(rect, "Edge", UiKit.Rounded, UiKit.Gold, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -44f), new Vector2(720f, 5f), true);
+            UiKit.Panel(rect, "Ribbon", UiKit.Berry, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 100f));
             UiKit.Image(rect, "FlakeL", UiKit.Snowflake, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-350f, 0f), new Vector2(56f, 56f));
             UiKit.Image(rect, "FlakeR", UiKit.Snowflake, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(350f, 0f), new Vector2(56f, 56f));
             bannerTitle = UiKit.Label(rect, "Title", "", 44, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(660f, 60f), true, 3f);
@@ -318,51 +326,70 @@ namespace Christmas.UI
 
         void BuildObjective()
         {
-            objective = UiKit.Rect("Objective", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 190f), new Vector2(560f, 64f));
-            UiKit.Image(objective, "Back", UiKit.Rounded, UiKit.Navy, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 46f), true);
+            objective = UiKit.Rect("Objective", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 196f), new Vector2(560f, 64f));
+            UiKit.Panel(objective, "Back", UiKit.PineDeep, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 52f), false);
             var gift = UiKit.Icon("gift");
             UiKit.Image(objective, "Icon", gift != null ? gift : UiKit.Snowflake, UiKit.Gold, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(30f, 0f), new Vector2(30f, 30f)).preserveAspect = true;
             objectiveText = UiKit.Label(objective, "Text", "", 19, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(14f, 0f), new Vector2(500f, 30f), false, 1f);
-            UiKit.Image(objective, "StealBack", UiKit.Rounded, new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(400f, 10f), true);
+            UiKit.Image(objective, "StealBack", UiKit.Rounded, UiKit.PineDark, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(400f, 10f), true);
             stealFill = UiKit.Fill(UiKit.Image(objective, "Steal", UiKit.CandyStripe, Color.white, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(396f, 6f)), Image.FillMethod.Horizontal, 0);
             objective.gameObject.SetActive(false);
         }
 
         void BuildHint()
         {
-            var rect = UiKit.Rect("Hint", root, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 120f), new Vector2(380f, 230f));
+            var rect = UiKit.Panel(root, "Hint", UiKit.Cream, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 110f), new Vector2(400f, 260f), true, UiKit.PineDeep, 5f);
             hint = rect.gameObject.AddComponent<CanvasGroup>();
-            UiKit.Image(rect, "Back", UiKit.Rounded, UiKit.Navy, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(380f, 230f), true);
-            UiKit.Image(rect, "Trim", UiKit.CandyStripe, Color.white, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(8f, 214f));
-            UiKit.Label(rect, "Title", "Как играть", 22, UiKit.Gold, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -14f), new Vector2(340f, 30f), true, 1f);
+            UiKit.Image(rect, "Header", UiKit.Rounded, UiKit.PineDeep, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(370f, 40f), true);
+            UiKit.Label(rect, "Title", "КАК ИГРАТЬ", 22, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(360f, 36f), true, 0f);
             var body = UiKit.Label(rect, "Body",
                 "Собирай подарки и неси их в круг своей команды.\nВ круге соперника можно украсть подарок.\nУ кого больше подарков к концу раунда — тот победил.\n\nЛКМ стрельба · R перезарядка\nShift рывок · Ctrl/C подкат · Space прыжок\nE / F способности · Q ульта · Tab таблица",
-                16, UiKit.Cream, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -48f), new Vector2(340f, 170f), false, 0f);
+                16, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -64f), new Vector2(350f, 180f), false, 0f);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.lineSpacing = 1.1f;
         }
 
         void BuildDeath()
         {
-            var rect = UiKit.Rect("Death", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(600f, 140f));
+            var rect = UiKit.Panel(root, "Death", new Color(0.8f, 0.9f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 140f), new Vector2(560f, 150f), true, new Color(0.3f, 0.5f, 0.85f), 5f);
             death = rect.gameObject.AddComponent<CanvasGroup>();
-            UiKit.Image(rect, "Back", UiKit.Rounded, UiKit.NavyDeep, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520f, 120f), true);
-            UiKit.Label(rect, "Title", "Тебя заморозили!", 26, UiKit.Ice, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 34f), new Vector2(500f, 34f), true, 1f);
-            deathTimer = UiKit.Label(rect, "Timer", "", 40, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(500f, 50f), true, 2f);
-            spectateLabel = UiKit.Label(rect, "Spectate", "", 15, UiKit.Cream, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -42f), new Vector2(500f, 22f), false, 1f);
+            UiKit.Label(rect, "Title", "ТЕБЯ ЗАМОРОЗИЛИ!", 26, new Color(0.15f, 0.3f, 0.65f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 34f), new Vector2(500f, 34f), true, 0f);
+            deathTimer = UiKit.Label(rect, "Timer", "", 36, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(520f, 50f), true, 0f);
+            spectateLabel = UiKit.Label(rect, "Spectate", "", 15, new Color(0.2f, 0.25f, 0.35f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -44f), new Vector2(520f, 22f), false, 0f);
             death.alpha = 0f;
         }
 
         void BuildScoreboard()
         {
-            var rect = UiKit.Rect("Scoreboard", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(980f, 480f));
+            var rect = UiKit.Panel(root, "Scoreboard", UiKit.Cream, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(960f, 470f), true, UiKit.Berry, 6f);
             scoreboard = rect.gameObject.AddComponent<CanvasGroup>();
-            UiKit.Image(rect, "Back", UiKit.Rounded, UiKit.NavyDeep, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(980f, 480f), true);
-            UiKit.Label(rect, "Title", "ТАБЛИЦА МАТЧА", 30, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(900f, 40f), true, 1f);
-            UiKit.Label(rect, "Head", "Игрок                    Герой                 Убийства   Смерти   Подарки", 16, new Color(1f, 1f, 1f, 0.5f), TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -66f), new Vector2(880f, 24f), false, 0f);
-            scoreboardRed = UiKit.Label(rect, "Red", "", 20, Team.Red.ToColor(), TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -96f), new Vector2(880f, 170f), false, 1f);
-            scoreboardBlue = UiKit.Label(rect, "Blue", "", 20, Team.Blue.ToColor(), TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -280f), new Vector2(880f, 170f), false, 1f);
+            UiKit.Image(rect, "Header", UiKit.Rounded, UiKit.Berry, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(920f, 52f), true);
+            UiKit.Label(rect, "Title", "ТАБЛИЦА МАТЧА", 28, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(900f, 48f), true, 0f);
+            string[] heads = { "ИГРОК", "ГЕРОЙ", "УБИЙСТВА", "СМЕРТИ", "ПОДАРКИ" };
+            for (int c = 0; c < heads.Length; c++)
+                UiKit.Label(rect, $"Head{c}", heads[c], 15, new Color(0.35f, 0.3f, 0.35f), c < 2 ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(ColumnX[c], -88f), new Vector2(ColumnWidth[c], 24f), true, 0f);
+
+            BuildTeamRows(rect, Team.Red, -118f, scoreRowsRed);
+            BuildTeamRows(rect, Team.Blue, -278f, scoreRowsBlue);
             scoreboard.alpha = 0f;
+        }
+
+        static readonly float[] ColumnX = { 46f, 330f, 560f, 680f, 800f };
+        static readonly float[] ColumnWidth = { 270f, 220f, 110f, 110f, 110f };
+        readonly Text[,] scoreRowsRed = new Text[3, 5];
+        readonly Text[,] scoreRowsBlue = new Text[3, 5];
+
+        void BuildTeamRows(RectTransform rect, Team team, float y, Text[,] cells)
+        {
+            UiKit.Image(rect, $"{team}Bar", UiKit.Rounded, team.ToColor(), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(30f, y), new Vector2(900f, 34f), true);
+            UiKit.Label(rect, $"{team}Name", team.DisplayName().ToUpperInvariant(), 18, Color.white, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(46f, y), new Vector2(300f, 30f), true, 1f);
+            for (int r = 0; r < 3; r++)
+            {
+                float rowY = y - 40f - r * 36f;
+                if (r % 2 == 0) UiKit.Image(rect, $"{team}Row{r}", UiKit.Rounded, new Color(0.9f, 0.86f, 0.78f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(30f, rowY), new Vector2(900f, 32f), true);
+                for (int c = 0; c < 5; c++)
+                    cells[r, c] = UiKit.Label(rect, $"{team}Cell{r}{c}", "", 19, UiKit.Ink, c < 2 ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(ColumnX[c], rowY), new Vector2(ColumnWidth[c], 30f), c == 0, 0f);
+            }
         }
 
         void Update()
@@ -561,10 +588,10 @@ namespace Christmas.UI
                 ui.Body.transform.parent.localScale = Vector3.one * pulse;
             }
 
-            float charges = local.Motor.DashCharges;
+            float charges = local.Motor.Stamina;
             for (int i = 0; i < dashPips.Count; i++)
             {
-                bool visible = i < local.Motor.MaxDashCharges;
+                bool visible = i < local.Motor.MaxStamina;
                 dashPips[i].gameObject.SetActive(visible);
                 float fill = Mathf.Clamp01(charges - i);
                 dashPips[i].color = fill >= 1f ? UiKit.Ice : new Color(1f, 1f, 1f, 0.15f + fill * 0.35f);
@@ -680,7 +707,8 @@ namespace Christmas.UI
                 }
             }
 
-            banner.alpha = Mathf.MoveTowards(banner.alpha, title != null ? 1f : 0f, Time.deltaTime * 4f);
+            if (GameInput.ScoreboardHeld) title = null;
+            banner.alpha = Mathf.MoveTowards(banner.alpha, title != null ? 1f : 0f, Time.deltaTime * 6f);
             if (title != null)
             {
                 bannerTitle.text = title;
@@ -701,25 +729,28 @@ namespace Christmas.UI
             bool show = GameInput.ScoreboardHeld;
             scoreboard.alpha = Mathf.MoveTowards(scoreboard.alpha, show ? 1f : 0f, Time.deltaTime * 10f);
             if (!show) return;
-            scoreboardRed.text = TeamTable(Team.Red);
-            scoreboardBlue.text = TeamTable(Team.Blue);
+            FillTeamRows(Team.Red, scoreRowsRed);
+            FillTeamRows(Team.Blue, scoreRowsBlue);
         }
 
-        string TeamTable(Team team)
+        void FillTeamRows(Team team, Text[,] cells)
         {
-            var sb = new System.Text.StringBuilder();
-            sb.AppendLine(team.DisplayName().ToUpperInvariant());
+            int row = 0;
             foreach (var session in PlayerSession.All)
             {
-                if (session.Team.Value != team) continue;
+                if (session.Team.Value != team || row >= 3) continue;
                 string hero = session.HasHero.Value && roster != null && roster.TryGet(session.Hero.Value, out var def) ? def.displayName.ToString() : "—";
-                string name = session.DisplayName + (session.IsBot.Value ? " (бот)" : "");
-                sb.AppendLine($"{Pad(name, 24)}{Pad(hero, 22)}{Pad(session.Kills.Value.ToString(), 11)}{Pad(session.Deaths.Value.ToString(), 9)}{session.GiftsDelivered.Value}");
+                cells[row, 0].text = session.DisplayName + (session.IsBot.Value ? "  · бот" : "");
+                cells[row, 0].color = session == PlayerSession.Local ? UiKit.Berry : UiKit.Ink;
+                cells[row, 1].text = hero;
+                cells[row, 2].text = session.Kills.Value.ToString();
+                cells[row, 3].text = session.Deaths.Value.ToString();
+                cells[row, 4].text = session.GiftsDelivered.Value.ToString();
+                row++;
             }
-            return sb.ToString();
+            for (; row < 3; row++)
+                for (int c = 0; c < 5; c++) cells[row, c].text = "";
         }
-
-        static string Pad(string value, int width) => value.Length >= width ? value[..(width - 1)] + " " : value.PadRight(width);
 
         void OnAnyDamaged(Health target, float amount, Vector3 point, ulong attackerId)
         {
@@ -774,13 +805,14 @@ namespace Christmas.UI
         {
             if (feedRoot == null) return;
             var entry = UiKit.Rect("Entry", feedRoot, new Vector2(1f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(440f, 38f));
-            UiKit.Image(entry, "Back", UiKit.Rounded, UiKit.Navy, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(440f, 34f), true);
+            UiKit.Image(entry, "Border", UiKit.Rounded, killer != null ? killer.Team.Value.ToColor() : UiKit.Gold, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(440f, 36f), true);
+            UiKit.Image(entry, "Back", UiKit.Rounded, UiKit.Cream, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-3f, 0f), new Vector2(428f, 30f), true);
             bool suicide = killer == null || killer == victim;
             if (!suicide)
-                UiKit.Label(entry, "Killer", NameOf(killer), 17, killer.Team.Value.ToColor(), TextAnchor.MiddleRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-250f, 0f), new Vector2(180f, 30f), false, 1f);
+                UiKit.Label(entry, "Killer", NameOf(killer), 17, Darken(killer.Team.Value.ToColor()), TextAnchor.MiddleRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-250f, 0f), new Vector2(180f, 30f), false, 0f);
             var skull = UiKit.Icon("skull");
-            UiKit.Image(entry, "Icon", skull != null ? skull : UiKit.Snowflake, UiKit.Cream, new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-232f, 0f), new Vector2(24f, 24f)).preserveAspect = true;
-            UiKit.Label(entry, "Victim", NameOf(victim), 17, victim != null ? victim.Team.Value.ToColor() : Color.white, TextAnchor.MiddleLeft, new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-214f, 0f), new Vector2(200f, 30f), false, 1f);
+            UiKit.Image(entry, "Icon", skull != null ? skull : UiKit.Snowflake, UiKit.Ink, new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-232f, 0f), new Vector2(24f, 24f)).preserveAspect = true;
+            UiKit.Label(entry, "Victim", NameOf(victim), 17, victim != null ? Darken(victim.Team.Value.ToColor()) : UiKit.Ink, TextAnchor.MiddleLeft, new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-214f, 0f), new Vector2(200f, 30f), false, 0f);
             feed.Insert(0, new FeedEntry { Rect = entry, Time = Time.time });
             while (feed.Count > 5)
             {
@@ -804,6 +836,8 @@ namespace Christmas.UI
                 rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, new Vector2(0f, -i * 42f), 1f - Mathf.Exp(-12f * Time.deltaTime));
             }
         }
+
+        static Color Darken(Color c) => Color.Lerp(c, Color.black, 0.25f);
 
         static string NameOf(HeroAvatar avatar)
         {

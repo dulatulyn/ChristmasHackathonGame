@@ -13,8 +13,23 @@ namespace Christmas.Heroes
 
         void Awake() => avatar = GetComponent<HeroAvatar>();
 
-        void OnEnable() => avatar.Motor.State.OnValueChanged += OnStateChanged;
-        void OnDisable() => avatar.Motor.State.OnValueChanged -= OnStateChanged;
+        void OnEnable()
+        {
+            avatar.Motor.State.OnValueChanged += OnStateChanged;
+            avatar.Motor.AirJumped += OnAirJumped;
+        }
+
+        void OnDisable()
+        {
+            avatar.Motor.State.OnValueChanged -= OnStateChanged;
+            avatar.Motor.AirJumped -= OnAirJumped;
+        }
+
+        void OnAirJumped()
+        {
+            FxPool.Puff(transform.position + Vector3.up * 0.1f, 12, SnowPuff, 0.7f, 3f, 0.1f);
+            if (avatar.Definition != null) FxPool.Sparks(transform.position + Vector3.up * 0.3f, 8, avatar.Definition.color, 4f);
+        }
 
         void OnStateChanged(MoveState previous, MoveState current)
         {

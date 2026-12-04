@@ -112,6 +112,7 @@ namespace Christmas.Heroes
             if (IsServer) ServerTick();
             if (IsOwner && !avatar.IsBot.Value) OwnerTick();
             if (State.Value == HeroState.Laser) UpdateLaserVisual();
+            UpdateSlushTrail();
         }
 
         void OwnerTick()

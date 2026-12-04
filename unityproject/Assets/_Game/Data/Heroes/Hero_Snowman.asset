@@ -30,7 +30,7 @@ MonoBehaviour:
   modelOffset: {x: 0, y: 0, z: 0}
   modelYaw: 0
   maxHealth: 325
-  moveSpeed: 5
+  moveSpeed: 4.25
   jumpHeight: 1.2
   giftCapacity: 1
   carrySpeedMultiplier: 0.85
@@ -42,9 +42,9 @@ MonoBehaviour:
     fireMode: 1
     damage: 26
     pelletsPerShot: 1
-    splashRadius: 1.5
+    splashRadius: 1.6
     knockback: 0
-    selfBoost: 6
+    selfBoost: 20
     shotsPerSecond: 2.5
     magazineSize: 10
     reloadTime: 1.8
@@ -65,7 +65,7 @@ MonoBehaviour:
     damage: 40
     healPerSecond: 0
     lifesteal: 0
-    knockback: 14
+    knockback: 17
     radius: 3
     range: 0
     speed: 0

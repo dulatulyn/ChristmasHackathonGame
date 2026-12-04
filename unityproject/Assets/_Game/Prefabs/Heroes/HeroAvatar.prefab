@@ -252,11 +252,17 @@ MonoBehaviour:
   groundFriction: 14
   airControl: 0.35
   externalDamping: 5
-  dashSpeed: 24
-  dashDuration: 0.22
-  dashExitMultiplier: 1.3
-  dashCharges: 2
-  dashRecharge: 1.8
+  airJumps: 1
+  airJumpMultiplier: 0.9
+  coyoteTime: 0.12
+  dashSpeed: 21
+  dashDuration: 0.24
+  dashExitMultiplier: 1.55
+  momentumTime: 0.55
+  momentumFriction: 3.5
+  momentumTurnRate: 4
+  staminaCharges: 3
+  staminaRecharge: 1.7
   airDashes: 1
   slideBoost: 1.75
   slideFriction: 6

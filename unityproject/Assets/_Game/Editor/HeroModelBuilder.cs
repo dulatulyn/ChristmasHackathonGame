@@ -196,12 +196,10 @@ namespace Christmas.EditorTools
 
             AnyTo(sm, dead, 0.1f, ("Dead", true));
             Back(dead, locomotion, 0.2f, ("Dead", false));
-            AnyTo(sm, dash, 0.05f, ("Dash", true), ("Dead", false));
-            Back(dash, locomotion, 0.15f, ("Dash", false));
             AnyTo(sm, slideStart, 0.06f, ("Slide", true), ("Dead", false));
             Back(slide, locomotion, 0.15f, ("Slide", false));
             AnyTo(sm, air, 0.15f, ("Grounded", false), ("Dead", false), ("Dash", false), ("Slide", false));
-            dash.speed = 1.3f;
+            sm.RemoveState(dash);
             Back(air, locomotion, 0.1f, ("Grounded", true));
             Back(locomotion, crouch, 0.15f, ("Crouch", true));
             Back(crouch, locomotion, 0.15f, ("Crouch", false));
