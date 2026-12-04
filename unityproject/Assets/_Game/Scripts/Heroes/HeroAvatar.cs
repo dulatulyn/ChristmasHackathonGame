@@ -33,6 +33,13 @@ namespace Christmas.Heroes
         public Combat.HeroWeapon Weapon { get; private set; }
         public HeroAbilities Abilities { get; private set; }
         public Transform ModelRoot => modelRoot;
+        public bool HasCustomModel => customModel != null;
+        public Animator ModelAnimator { get; private set; }
+        public Transform Muzzle { get; private set; }
+        public event Action ModelChanged;
+
+        GameObject customModel;
+        Renderer[] placeholderRenderers;
         public Transform AimOrigin => aimOrigin != null ? aimOrigin : transform;
         public bool IsLocalHuman => IsOwner && !IsBot.Value;
 
@@ -102,13 +109,44 @@ namespace Christmas.Heroes
         void RefreshDefinition()
         {
             Definition = roster != null ? roster.Get(Hero.Value) : null;
+            BuildModel();
             ApplyLook();
+        }
+
+        void BuildModel()
+        {
+            if (customModel != null) Destroy(customModel);
+            customModel = null;
+            ModelAnimator = null;
+            Muzzle = null;
+            placeholderRenderers ??= modelRoot != null ? modelRoot.GetComponentsInChildren<Renderer>(true) : Array.Empty<Renderer>();
+
+            bool hasModel = Definition != null && Definition.modelPrefab != null && modelRoot != null;
+            foreach (var r in placeholderRenderers)
+            {
+                if (r != null) r.gameObject.SetActive(!hasModel);
+            }
+
+            if (hasModel)
+            {
+                customModel = Instantiate(Definition.modelPrefab, modelRoot);
+                customModel.transform.localPosition = Definition.modelOffset;
+                customModel.transform.localRotation = Quaternion.Euler(0f, Definition.modelYaw, 0f);
+                customModel.transform.localScale = Vector3.one * Definition.modelScale;
+                ModelAnimator = customModel.GetComponentInChildren<Animator>();
+                if (ModelAnimator != null) ModelAnimator.applyRootMotion = false;
+                var hold = customModel.GetComponentInChildren<WeaponHold>();
+                Muzzle = hold != null ? hold.Muzzle : null;
+            }
+
+            if (Health != null) Health.RefreshRenderers();
+            ModelChanged?.Invoke();
         }
 
         void ApplyLook()
         {
             var block = new MaterialPropertyBlock();
-            if (Definition != null)
+            if (Definition != null && !HasCustomModel)
             {
                 block.SetColor(BaseColorId, Definition.color);
                 foreach (var target in tintedRenderers)

@@ -109,6 +109,7 @@ GameObject:
   - component: {fileID: 2869364793342549962}
   - component: {fileID: 4953066761981248431}
   - component: {fileID: 4474509030692885237}
+  - component: {fileID: 2316221216805261263}
   m_Layer: 0
   m_Name: HeroAvatar
   m_TagString: Untagged
@@ -347,6 +348,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Christmas.Bots.BotBrain
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &2316221216805261263
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3925777583162464904}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 402f08f083e0444ee8178c77ebc501fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Christmas.Heroes.HeroAnimator
 --- !u!1 &4492054263620518564
 GameObject:
   m_ObjectHideFlags: 0

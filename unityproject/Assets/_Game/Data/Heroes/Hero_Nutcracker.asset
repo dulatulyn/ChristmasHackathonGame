@@ -25,6 +25,10 @@ MonoBehaviour:
   color: {r: 0.82, g: 0.16, b: 0.18, a: 1}
   portrait: {fileID: 0}
   prefab: {fileID: 0}
+  modelPrefab: {fileID: 249239762956226774, guid: 91b912f63d69a411a84363f119bb1c35, type: 3}
+  modelScale: 1
+  modelOffset: {x: 0, y: 0, z: 0}
+  modelYaw: 0
   maxHealth: 200
   moveSpeed: 5.5
   jumpHeight: 1.2

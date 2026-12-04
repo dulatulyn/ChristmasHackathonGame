@@ -52,6 +52,7 @@ namespace Christmas.Combat
             public HeroAvatar Owner;
             public ProjectilePayload Payload;
             public Transform Visual;
+            public Vector3 VisualOffset;
         }
 
         static ProjectileSystem instance;
@@ -82,6 +83,8 @@ namespace Christmas.Combat
 
         void Add(ProjectileSpec spec, HeroAvatar owner, ProjectilePayload payload, bool withVisual)
         {
+            Vector3 offset = withVisual && owner != null && owner.Muzzle != null ? owner.Muzzle.position - spec.Origin : Vector3.zero;
+            if (offset.sqrMagnitude > 4f) offset = Vector3.zero;
             flying.Add(new Flying
             {
                 Spec = spec,
@@ -90,8 +93,9 @@ namespace Christmas.Combat
                 Owner = owner,
                 Payload = payload,
                 Visual = withVisual ? CombatFx.CreateProjectile(spec.Look, spec.Color, spec.Scale) : null,
+                VisualOffset = offset,
             });
-            if (withVisual) flying[^1].Visual.position = spec.Origin;
+            if (withVisual) flying[^1].Visual.position = spec.Origin + offset;
         }
 
         void Update()
@@ -112,9 +116,10 @@ namespace Christmas.Combat
                 }
 
                 p.Position += step;
+                p.VisualOffset = Vector3.Lerp(p.VisualOffset, Vector3.zero, 1f - Mathf.Exp(-10f * dt));
                 if (p.Visual != null)
                 {
-                    p.Visual.position = p.Position;
+                    p.Visual.position = p.Position + p.VisualOffset;
                     if (p.Velocity.sqrMagnitude > 0.01f) p.Visual.up = p.Velocity.normalized;
                 }
 

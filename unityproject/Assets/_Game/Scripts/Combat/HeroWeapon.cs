@@ -20,6 +20,8 @@ namespace Christmas.Combat
         public float ReloadProgress { get; private set; }
         public bool Blocked { get; set; }
         public event Action Fired;
+        public event Action FiredVisual;
+        public event Action ReloadStarted;
 
         WeaponStats Stats
         {
@@ -95,7 +97,11 @@ namespace Christmas.Combat
             var stats = Stats;
             if (stats == null || stats.HasInfiniteAmmo || Reloading || Ammo >= stats.magazineSize) return;
             reloadEndTime = Time.time + stats.reloadTime;
+            ReloadFxRpc();
         }
+
+        [Rpc(SendTo.Everyone)]
+        void ReloadFxRpc() => ReloadStarted?.Invoke();
 
         void TickReload()
         {
@@ -115,6 +121,7 @@ namespace Christmas.Combat
             if (stats == null || !CanAct()) return;
             if ((origin - avatar.AimOrigin.position).sqrMagnitude > MaxOriginError * MaxOriginError) origin = avatar.AimOrigin.position;
             ServerShoot(stats, origin, direction.normalized, seed);
+            FiredFxRpc();
             if (avatar.Abilities.State.Value == HeroState.Sniper) avatar.Abilities.ServerConsumeCharge();
         }
 
@@ -190,8 +197,12 @@ namespace Christmas.Combat
         void TracerRpc(Vector3 origin, Vector3[] ends, float width)
         {
             Color color = avatar.Definition != null ? avatar.Definition.color : Color.white;
-            foreach (var end in ends) CombatFx.Tracer(origin, end, color, width, width > 0.1f ? 0.25f : 0.08f);
+            Vector3 from = avatar.Muzzle != null ? avatar.Muzzle.position : origin;
+            foreach (var end in ends) CombatFx.Tracer(from, end, color, width, width > 0.1f ? 0.25f : 0.08f);
         }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        void FiredFxRpc() => FiredVisual?.Invoke();
 
         [Rpc(SendTo.ClientsAndHost)]
         public void ImpactFxRpc(Vector3 point, float radius, Color32 color) => CombatFx.Impact(point, radius, color);

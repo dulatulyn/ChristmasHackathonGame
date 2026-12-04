@@ -258,7 +258,7 @@ namespace Christmas.Heroes
             controller.height = height;
             controller.center = new Vector3(0f, height * 0.5f, 0f);
             var model = avatar.ModelRoot;
-            if (model != null && avatar.Abilities.State.Value != HeroState.Snowdrift)
+            if (model != null && !avatar.HasCustomModel && avatar.Abilities.State.Value != HeroState.Snowdrift)
                 model.localScale = new Vector3(1f, low ? crouchHeight / standingHeight : 1f, 1f);
         }
 

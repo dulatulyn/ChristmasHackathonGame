@@ -64,3 +64,6 @@ unityproject/            Unity-проект
 | Ассет | Автор | Лицензия | Ссылка |
 |---|---|---|---|
 | PT Sans (шрифт) | ParaType | SIL OFL 1.1 | https://fonts.google.com/specimen/PT+Sans |
+| Universal Animation Library 1 и 2 (Standard) | Quaternius | CC0 | https://quaternius.itch.io/universal-animation-library |
+| Character Animations (Free) | Kay Lousberg (KayKit) | CC0 | https://kaylousberg.itch.io/kaykit-character-animations |
+| 100Avatars: XmasTree, Snowy, SaintClaus | Polygonal Mind | CC BY 4.0 | https://github.com/PolygonalMind/100Avatars |

@@ -172,7 +172,13 @@ namespace Christmas.Heroes
 
             if ((origin - avatar.AimOrigin.position).sqrMagnitude > 9f) origin = avatar.AimOrigin.position;
             ServerActivate(slot, origin, aimPoint);
+            CastFxRpc(slot);
         }
+
+        public event System.Action<AbilitySlot> Cast;
+
+        [Rpc(SendTo.ClientsAndHost)]
+        void CastFxRpc(AbilitySlot slot) => Cast?.Invoke(slot);
 
         public void ServerSetBeamTarget(Vector3 point)
         {

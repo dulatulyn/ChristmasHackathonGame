@@ -15,6 +15,12 @@ namespace Christmas.Heroes
         public Sprite portrait;
         public GameObject prefab;
 
+        [Header("Model")]
+        public GameObject modelPrefab;
+        [Min(0.01f)] public float modelScale = 1f;
+        public Vector3 modelOffset;
+        public float modelYaw;
+
         [Header("Vitals")]
         [Min(1)] public float maxHealth = 200f;
         [Min(0)] public float moveSpeed = 5.5f;

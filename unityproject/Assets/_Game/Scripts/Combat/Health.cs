@@ -134,13 +134,32 @@ namespace Christmas.Combat
             DeadChanged?.Invoke(current);
         }
 
+        public void RefreshRenderers()
+        {
+            renderers = GetComponentsInChildren<Renderer>(true);
+            ApplyDeadState(IsSpawned && IsDead.Value);
+        }
+
         void ApplyDeadState(bool dead)
+        {
+            if (controller != null) controller.enabled = !dead;
+            StopAllCoroutines();
+            if (dead && isActiveAndEnabled && avatar.ModelRoot != null && avatar.HasCustomModel) StartCoroutine(HideAfter(1.4f));
+            else SetVisible(!dead);
+        }
+
+        System.Collections.IEnumerator HideAfter(float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            if (IsDead.Value) SetVisible(false);
+        }
+
+        void SetVisible(bool visible)
         {
             foreach (var r in renderers)
             {
-                if (r != null) r.enabled = !dead;
+                if (r != null) r.enabled = visible;
             }
-            if (controller != null) controller.enabled = !dead;
         }
     }
 }

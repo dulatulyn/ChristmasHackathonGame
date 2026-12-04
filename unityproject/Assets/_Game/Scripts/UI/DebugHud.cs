@@ -87,8 +87,10 @@ namespace Christmas.UI
         {
             GameFonts.ApplyToGui();
             EnsureStyles();
-            float w = Screen.width;
-            float h = Screen.height;
+            float scale = UiScale;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            float w = Screen.width / scale;
+            float h = Screen.height / scale;
             DrawMatch(w, h);
             if (GameInput.ScoreboardHeld) DrawScoreboard(w, h);
 
@@ -283,11 +285,13 @@ namespace Christmas.UI
             GUI.color = previous;
         }
 
+        public static float UiScale => Mathf.Max(1f, Screen.height / 820f);
+
         void EnsureStyles()
         {
             if (white != null) return;
             white = Texture2D.whiteTexture;
-            center = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontSize = 12 };
+            center = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontSize = 13 };
             big = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 28, font = GameFonts.Bold };
             right = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight, fontSize = 14 };
         }

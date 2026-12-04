@@ -1,0 +1,402 @@
+using System.Collections.Generic;
+using System.Linq;
+using Christmas.Heroes;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+
+namespace Christmas.EditorTools
+{
+    public static class HeroModelBuilder
+    {
+        const string ThirdParty = "Assets/ThirdParty";
+        const string Ual1 = ThirdParty + "/Quaternius/UAL1_Standard.fbx";
+        const string Ual2 = ThirdParty + "/Quaternius/UAL2_Standard.fbx";
+        const string MannequinF = ThirdParty + "/Quaternius/Mannequin_F.fbx";
+        const string KayKitBasic = ThirdParty + "/KayKit/Rig_Medium_MovementBasic.fbx";
+        const string KayKitAdvanced = ThirdParty + "/KayKit/Rig_Medium_MovementAdvanced.fbx";
+        const string KayKitRanged = ThirdParty + "/KayKit/Rig_Medium_CombatRanged.fbx";
+        const string KayKitGeneral = ThirdParty + "/KayKit/Rig_Medium_General.fbx";
+        const string XmasTree = ThirdParty + "/100Avatars/100Avatars_096_XmasTree.fbx";
+        const string Snowy = ThirdParty + "/100Avatars/100Avatars_097_Snowy.fbx";
+        const string SaintClaus = ThirdParty + "/100Avatars/100Avatars_100_SaintClaus.fbx";
+
+        const string AnimationFolder = "Assets/_Game/Art/Animation";
+        const string ControllerPath = AnimationFolder + "/HeroAnimator.controller";
+        const string MaskPath = AnimationFolder + "/UpperBody.mask";
+        const string ModelFolder = "Assets/_Game/Prefabs/Heroes/Models";
+        const string MaterialFolder = "Assets/_Game/Art/Materials";
+
+        static readonly string[] LoopHints = { "_Loop", "Idle", "Walking", "Running", "Crouching", "Sneaking", "Aiming", "Shooting" };
+
+        [MenuItem("Christmas/Setup/Import Animations And Models")]
+        public static void Build()
+        {
+            GameDataGenerator.EnsureFolder(AnimationFolder);
+            GameDataGenerator.EnsureFolder(ModelFolder);
+
+            foreach (var path in new[] { Ual1, Ual2, MannequinF, KayKitBasic, KayKitAdvanced, KayKitRanged, KayKitGeneral, XmasTree, Snowy, SaintClaus })
+                ConfigureHumanoid(path, path.Contains("Quaternius"));
+
+            var clips = LoadClips(Ual1, Ual2, KayKitBasic, KayKitAdvanced, KayKitRanged, KayKitGeneral);
+            Debug.Log($"Loaded {clips.Count} clips");
+            var controller = BuildController(clips);
+
+            var placeholders = new Dictionary<HeroId, (string model, float height, Color? tint)>
+            {
+                [HeroId.Nutcracker] = (Ual1, 1.85f, new Color(0.8f, 0.15f, 0.18f)),
+                [HeroId.MouseKing] = (Ual1, 1.75f, new Color(0.5f, 0.42f, 0.55f)),
+                [HeroId.SnowMaiden] = (MannequinF, 1.7f, new Color(0.6f, 0.82f, 1f)),
+                [HeroId.DedMoroz] = (SaintClaus, 1.9f, null),
+                [HeroId.ChristmasTree] = (XmasTree, 2.1f, null),
+                [HeroId.Snowman] = (Snowy, 1.95f, null),
+            };
+
+            foreach (var hero in placeholders)
+            {
+                var definition = AssetDatabase.LoadAssetAtPath<HeroDefinition>($"Assets/_Game/Data/Heroes/Hero_{hero.Key}.asset");
+                if (definition == null) continue;
+                var prefab = BuildModelPrefab(hero.Key, hero.Value.model, hero.Value.height, hero.Value.tint, controller, definition.color);
+                definition.modelPrefab = prefab;
+                definition.modelScale = 1f;
+                definition.modelOffset = Vector3.zero;
+                EditorUtility.SetDirty(definition);
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("Hero models and animator ready");
+        }
+
+        static void ConfigureHumanoid(string path, bool bakeAxis)
+        {
+            if (AssetImporter.GetAtPath(path) is not ModelImporter importer)
+            {
+                Debug.LogWarning($"Missing model {path}");
+                return;
+            }
+
+            importer.animationType = ModelImporterAnimationType.Human;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.bakeAxisConversion = bakeAxis;
+            importer.importAnimation = true;
+            importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+
+            var defaults = importer.defaultClipAnimations;
+            foreach (var clip in defaults)
+            {
+                clip.name = CleanName(clip.takeName);
+                clip.loopTime = LoopHints.Any(h => clip.name.Contains(h)) && !clip.name.Contains("Shoot") || clip.name.EndsWith("_Loop");
+                clip.lockRootRotation = true;
+                clip.lockRootHeightY = true;
+                clip.lockRootPositionXZ = true;
+                clip.keepOriginalOrientation = true;
+                clip.keepOriginalPositionY = true;
+                clip.keepOriginalPositionXZ = true;
+            }
+            importer.clipAnimations = defaults;
+            importer.SaveAndReimport();
+        }
+
+        static string CleanName(string take)
+        {
+            int bar = take.LastIndexOf('|');
+            return bar >= 0 ? take[(bar + 1)..] : take;
+        }
+
+        static Dictionary<string, AnimationClip> LoadClips(params string[] paths)
+        {
+            var result = new Dictionary<string, AnimationClip>();
+            foreach (var path in paths)
+            {
+                foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>())
+                {
+                    if (clip.name.StartsWith("__preview__")) continue;
+                    result.TryAdd(clip.name, clip);
+                }
+            }
+            return result;
+        }
+
+        static AnimationClip Pick(Dictionary<string, AnimationClip> clips, params string[] names)
+        {
+            foreach (var name in names)
+            {
+                if (clips.TryGetValue(name, out var clip)) return clip;
+            }
+            Debug.LogWarning($"No clip among: {string.Join(", ", names)}");
+            return null;
+        }
+
+        static AnimatorController BuildController(Dictionary<string, AnimationClip> clips)
+        {
+            AssetDatabase.DeleteAsset(ControllerPath);
+            var controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            foreach (var p in new[] { "Speed", "MoveX", "MoveY", "Vertical" }) controller.AddParameter(p, AnimatorControllerParameterType.Float);
+            foreach (var p in new[] { "Grounded", "Crouch", "Slide", "Dash", "Dead" }) controller.AddParameter(p, AnimatorControllerParameterType.Bool);
+            foreach (var p in new[] { "Shoot", "Reload", "Cast", "Hit" }) controller.AddParameter(p, AnimatorControllerParameterType.Trigger);
+
+            var parameters = controller.parameters;
+            foreach (var p in parameters)
+            {
+                if (p.name == "Grounded") p.defaultBool = true;
+            }
+            controller.parameters = parameters;
+
+            var sm = controller.layers[0].stateMachine;
+
+            var locomotion = controller.CreateBlendTreeInController("Locomotion", out var locoTree, 0);
+            locoTree.blendType = BlendTreeType.FreeformDirectional2D;
+            locoTree.blendParameter = "MoveX";
+            locoTree.blendParameterY = "MoveY";
+            AddChild(locoTree, Pick(clips, "Idle_Loop", "Idle_A"), new Vector2(0f, 0f));
+            AddChild(locoTree, Pick(clips, "Walk_Loop", "Walking_A"), new Vector2(0f, 0.45f));
+            AddChild(locoTree, Pick(clips, "Jog_Fwd_Loop", "Running_A"), new Vector2(0f, 1f));
+            AddChild(locoTree, Pick(clips, "Sprint_Loop", "Running_B"), new Vector2(0f, 1.6f));
+            AddChild(locoTree, Pick(clips, "Walking_Backwards"), new Vector2(0f, -1f));
+            AddChild(locoTree, Pick(clips, "Running_Strafe_Left"), new Vector2(-1f, 0f));
+            AddChild(locoTree, Pick(clips, "Running_Strafe_Right"), new Vector2(1f, 0f));
+            sm.defaultState = locomotion;
+
+            var crouch = controller.CreateBlendTreeInController("Crouch", out var crouchTree, 0);
+            crouchTree.blendType = BlendTreeType.Simple1D;
+            crouchTree.blendParameter = "Speed";
+            crouchTree.useAutomaticThresholds = false;
+            AddChild1D(crouchTree, Pick(clips, "Crouch_Idle_Loop", "Crouching"), 0f);
+            AddChild1D(crouchTree, Pick(clips, "Crouch_Fwd_Loop", "Sneaking"), 0.5f);
+
+            var dash = controller.CreateBlendTreeInController("Dash", out var dashTree, 0);
+            dashTree.blendType = BlendTreeType.SimpleDirectional2D;
+            dashTree.blendParameter = "MoveX";
+            dashTree.blendParameterY = "MoveY";
+            AddChild(dashTree, Pick(clips, "Dodge_Forward", "Roll"), new Vector2(0f, 1f));
+            AddChild(dashTree, Pick(clips, "Dodge_Backward", "Roll"), new Vector2(0f, -1f));
+            AddChild(dashTree, Pick(clips, "Dodge_Left", "Roll"), new Vector2(-1f, 0f));
+            AddChild(dashTree, Pick(clips, "Dodge_Right", "Roll"), new Vector2(1f, 0f));
+
+            var air = sm.AddState("Air");
+            air.motion = Pick(clips, "Jump_Loop", "Jump_Idle");
+            var slide = sm.AddState("Slide");
+            slide.motion = Pick(clips, "Slide_Loop");
+            var dead = sm.AddState("Dead");
+            dead.motion = Pick(clips, "Death01", "Death_A");
+
+            AnyTo(sm, dead, 0.1f, ("Dead", true));
+            Back(dead, locomotion, 0.2f, ("Dead", false));
+            AnyTo(sm, dash, 0.05f, ("Dash", true), ("Dead", false));
+            Back(dash, locomotion, 0.15f, ("Dash", false));
+            AnyTo(sm, slide, 0.08f, ("Slide", true), ("Dead", false));
+            Back(slide, locomotion, 0.15f, ("Slide", false));
+            AnyTo(sm, air, 0.15f, ("Grounded", false), ("Dead", false), ("Dash", false), ("Slide", false));
+            Back(air, locomotion, 0.1f, ("Grounded", true));
+            Back(locomotion, crouch, 0.15f, ("Crouch", true));
+            Back(crouch, locomotion, 0.15f, ("Crouch", false));
+
+            BuildUpperBody(controller, clips);
+            EditorUtility.SetDirty(controller);
+            return controller;
+        }
+
+        static void BuildUpperBody(AnimatorController controller, Dictionary<string, AnimationClip> clips)
+        {
+            AssetDatabase.DeleteAsset(MaskPath);
+            var mask = new AvatarMask();
+            for (int i = 0; i < (int)AvatarMaskBodyPart.LastBodyPart; i++)
+            {
+                var part = (AvatarMaskBodyPart)i;
+                bool upper = part is AvatarMaskBodyPart.Body or AvatarMaskBodyPart.Head
+                    or AvatarMaskBodyPart.LeftArm or AvatarMaskBodyPart.RightArm
+                    or AvatarMaskBodyPart.LeftFingers or AvatarMaskBodyPart.RightFingers
+                    or AvatarMaskBodyPart.LeftHandIK or AvatarMaskBodyPart.RightHandIK;
+                mask.SetHumanoidBodyPartActive(part, upper);
+            }
+            AssetDatabase.CreateAsset(mask, MaskPath);
+
+            controller.AddLayer("UpperBody");
+            var layers = controller.layers;
+            layers[1].avatarMask = mask;
+            layers[1].defaultWeight = 1f;
+            layers[1].blendingMode = AnimatorLayerBlendingMode.Override;
+            controller.layers = layers;
+
+            var sm = controller.layers[1].stateMachine;
+            var armed = sm.AddState("Armed");
+            armed.motion = Pick(clips, "Pistol_Idle_Loop", "Ranged_2H_Aiming");
+            sm.defaultState = armed;
+
+            AddAction(sm, armed, "Shoot", Pick(clips, "Pistol_Shoot", "Ranged_2H_Shoot"), "Shoot", 0.05f, 2f);
+            AddAction(sm, armed, "Reload", Pick(clips, "Pistol_Reload", "Ranged_2H_Reload"), "Reload", 0.1f, 1f);
+            AddAction(sm, armed, "Cast", Pick(clips, "Spell_Simple_Shoot", "OverhandThrow", "Ranged_Magic_Shoot"), "Cast", 0.08f, 1.3f);
+            AddAction(sm, armed, "Hit", Pick(clips, "Hit_Chest", "Hit_A"), "Hit", 0.05f, 1.5f);
+        }
+
+        static void AddAction(AnimatorStateMachine sm, AnimatorState armed, string name, AnimationClip clip, string trigger, float blend, float speed)
+        {
+            var state = sm.AddState(name);
+            state.motion = clip;
+            state.speed = speed;
+            var enter = sm.AddAnyStateTransition(state);
+            enter.AddCondition(AnimatorConditionMode.If, 0f, trigger);
+            enter.duration = blend;
+            enter.hasExitTime = false;
+            enter.canTransitionToSelf = true;
+            var exit = state.AddTransition(armed);
+            exit.hasExitTime = true;
+            exit.exitTime = 0.85f;
+            exit.duration = 0.15f;
+        }
+
+        static void AddChild(BlendTree tree, AnimationClip clip, Vector2 position)
+        {
+            if (clip != null) tree.AddChild(clip, position);
+        }
+
+        static void AddChild1D(BlendTree tree, AnimationClip clip, float threshold)
+        {
+            if (clip != null) tree.AddChild(clip, threshold);
+        }
+
+        static void AnyTo(AnimatorStateMachine sm, AnimatorState target, float duration, params (string param, bool value)[] conditions)
+        {
+            var t = sm.AddAnyStateTransition(target);
+            t.canTransitionToSelf = false;
+            t.hasExitTime = false;
+            t.duration = duration;
+            foreach (var (param, value) in conditions) t.AddCondition(value ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0f, param);
+        }
+
+        static void Back(AnimatorState from, AnimatorState to, float duration, params (string param, bool value)[] conditions)
+        {
+            var t = from.AddTransition(to);
+            t.hasExitTime = false;
+            t.duration = duration;
+            foreach (var (param, value) in conditions) t.AddCondition(value ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0f, param);
+        }
+
+        static GameObject BuildModelPrefab(HeroId hero, string modelPath, float targetHeight, Color? tint, AnimatorController controller, Color heroColor)
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            var avatar = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<Avatar>().FirstOrDefault();
+            if (source == null || avatar == null)
+            {
+                Debug.LogWarning($"Cannot build model for {hero}: {modelPath}");
+                return null;
+            }
+            if (!avatar.isHuman || !avatar.isValid) Debug.LogWarning($"Avatar for {modelPath} is not a valid humanoid");
+
+            var root = new GameObject($"Model_{hero}");
+            var model = (GameObject)Object.Instantiate(source, root.transform);
+            model.name = "Rig";
+
+            var animator = model.GetComponent<Animator>();
+            if (animator == null) animator = model.AddComponent<Animator>();
+            animator.avatar = avatar;
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+
+            var renderers = model.GetComponentsInChildren<Renderer>();
+            var bounds = renderers.Length > 0 ? renderers[0].bounds : new Bounds(Vector3.zero, Vector3.one);
+            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+            float scale = bounds.size.y > 0.01f ? targetHeight / bounds.size.y : 1f;
+            model.transform.localScale = Vector3.one * scale;
+            model.transform.localPosition = new Vector3(0f, -bounds.min.y * scale, 0f);
+
+            if (tint.HasValue)
+            {
+                var material = TintMaterial($"M_Hero_{hero}", tint.Value);
+                foreach (var r in renderers)
+                {
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++) mats[i] = material;
+                    r.sharedMaterials = mats;
+                }
+            }
+
+            animator.Rebind();
+            var hand = animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            if (hand != null) BuildWeapon(hero, hand, heroColor);
+            else Debug.LogWarning($"No right hand bone for {hero}");
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{ModelFolder}/Model_{hero}.prefab");
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        static void BuildWeapon(HeroId hero, Transform hand, Color heroColor)
+        {
+            var weapon = new GameObject("Weapon").transform;
+            weapon.SetParent(hand, false);
+            Vector3 lossy = hand.lossyScale;
+            weapon.localScale = new Vector3(1f / Mathf.Max(0.0001f, lossy.x), 1f / Mathf.Max(0.0001f, lossy.y), 1f / Mathf.Max(0.0001f, lossy.z));
+            weapon.localPosition = Vector3.zero;
+            weapon.rotation = Quaternion.LookRotation(hand.root.forward, Vector3.up);
+            weapon.gameObject.AddComponent<WeaponHold>();
+
+            var metal = TintMaterial("M_WeaponMetal", new Color(0.25f, 0.26f, 0.3f));
+            var accent = TintMaterial($"M_WeaponAccent_{hero}", Color.Lerp(heroColor, Color.white, 0.2f));
+            var wood = TintMaterial("M_WeaponWood", new Color(0.45f, 0.28f, 0.15f));
+            var ice = TintMaterial("M_WeaponIce", new Color(0.7f, 0.9f, 1f));
+
+            switch (hero)
+            {
+                case HeroId.Nutcracker:
+                    Part(weapon, PrimitiveType.Cylinder, new Vector3(0f, 0.02f, 0.3f), new Vector3(0.09f, 0.32f, 0.09f), Quaternion.Euler(90f, 0f, 0f), metal);
+                    Part(weapon, PrimitiveType.Cube, new Vector3(0f, -0.04f, 0.02f), new Vector3(0.08f, 0.14f, 0.3f), Quaternion.identity, wood);
+                    Part(weapon, PrimitiveType.Sphere, new Vector3(0f, 0.02f, 0.63f), Vector3.one * 0.13f, Quaternion.identity, accent);
+                    break;
+                case HeroId.MouseKing:
+                    Part(weapon, PrimitiveType.Cylinder, new Vector3(0f, 0.02f, 0.25f), new Vector3(0.14f, 0.22f, 0.14f), Quaternion.Euler(90f, 0f, 0f), metal);
+                    Part(weapon, PrimitiveType.Cube, new Vector3(0f, -0.05f, 0f), new Vector3(0.09f, 0.16f, 0.26f), Quaternion.identity, accent);
+                    break;
+                case HeroId.SnowMaiden:
+                    Part(weapon, PrimitiveType.Cube, new Vector3(0f, 0f, 0.2f), new Vector3(0.07f, 0.08f, 0.5f), Quaternion.identity, accent);
+                    Part(weapon, PrimitiveType.Cube, new Vector3(0f, 0f, 0.38f), new Vector3(0.5f, 0.04f, 0.04f), Quaternion.identity, ice);
+                    break;
+                case HeroId.DedMoroz:
+                    Part(weapon, PrimitiveType.Cylinder, new Vector3(0f, 0.2f, 0.05f), new Vector3(0.05f, 0.85f, 0.05f), Quaternion.identity, wood);
+                    Part(weapon, PrimitiveType.Sphere, new Vector3(0f, 1.08f, 0.05f), Vector3.one * 0.22f, Quaternion.identity, ice);
+                    break;
+                case HeroId.ChristmasTree:
+                    Part(weapon, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.22f), new Vector3(0.1f, 0.2f, 0.1f), Quaternion.Euler(90f, 0f, 0f), accent);
+                    Part(weapon, PrimitiveType.Sphere, new Vector3(0f, 0f, 0.44f), new Vector3(0.12f, 0.12f, 0.16f), Quaternion.identity, wood);
+                    break;
+                case HeroId.Snowman:
+                    Part(weapon, PrimitiveType.Cylinder, new Vector3(0f, 0.03f, 0.25f), new Vector3(0.17f, 0.26f, 0.17f), Quaternion.Euler(90f, 0f, 0f), ice);
+                    Part(weapon, PrimitiveType.Sphere, new Vector3(0f, 0.03f, 0.52f), Vector3.one * 0.16f, Quaternion.identity, TintMaterial("M_WeaponSnow", Color.white));
+                    break;
+            }
+
+            var muzzle = new GameObject("Muzzle").transform;
+            muzzle.SetParent(weapon, false);
+            muzzle.localPosition = hero == HeroId.DedMoroz ? new Vector3(0f, 1.08f, 0.05f) : new Vector3(0f, 0.02f, 0.62f);
+        }
+
+        static void Part(Transform parent, PrimitiveType type, Vector3 position, Vector3 scale, Quaternion rotation, Material material)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localRotation = rotation;
+            go.transform.localScale = scale;
+            var renderer = go.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        static Material TintMaterial(string name, Color color)
+        {
+            string path = $"{MaterialFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Smoothness", 0.35f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+    }
+}

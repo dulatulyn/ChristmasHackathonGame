@@ -73,7 +73,9 @@ namespace Christmas.UI
 
             var manager = NetworkManager.Singleton;
             var launcher = NetworkLauncher.Instance;
-            GUILayout.BeginArea(new Rect(16, 16, 380, Screen.height - 32), GUI.skin.box);
+            float scale = DebugHud.UiScale;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            GUILayout.BeginArea(new Rect(16, 16, 380, Screen.height / scale - 32), GUI.skin.box);
             scroll = GUILayout.BeginScrollView(scroll);
 
             if (manager == null || launcher == null)

@@ -183,6 +183,7 @@ namespace Christmas.EditorTools
             root.AddComponent<HeroWeapon>();
             root.AddComponent<HeroAbilities>();
             root.AddComponent<BotBrain>();
+            root.AddComponent<HeroAnimator>();
 
             var model = new GameObject("Model").transform;
             model.SetParent(root.transform, false);
