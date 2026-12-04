@@ -343,7 +343,7 @@ namespace Christmas.UI
             UiKit.Image(rect, "Header", UiKit.Rounded, UiKit.PineDeep, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(370f, 40f), true);
             UiKit.Label(rect, "Title", "КАК ИГРАТЬ", 22, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(360f, 36f), true, 0f);
             var body = UiKit.Label(rect, "Body",
-                "Собирай подарки и неси их в круг своей команды.\nВ круге соперника можно украсть подарок.\nУ кого больше подарков к концу раунда — тот победил.\n\nЛКМ стрельба · R перезарядка\nShift рывок · Ctrl/C подкат · Space прыжок\nE / F способности · Q ульта · Tab таблица",
+                "Собирай подарки и неси их в круг своей команды.\nВ круге соперника можно украсть подарок.\nУ кого больше подарков к концу раунда — тот победил.\n\nЛКМ стрельба · R перезарядка\nShift рывок · Ctrl/C подкат · Space прыжок, у стены — отскок\nE / F способности · Q ульта · Tab таблица",
                 16, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -64f), new Vector2(350f, 180f), false, 0f);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.lineSpacing = 1.1f;

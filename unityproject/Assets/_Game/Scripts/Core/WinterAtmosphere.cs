@@ -6,15 +6,15 @@ namespace Christmas.Core
     public class WinterAtmosphere : MonoBehaviour
     {
         [Header("Snowfall")]
-        [SerializeField] float snowRate = 520f;
-        [SerializeField] Vector3 snowArea = new(46f, 1f, 46f);
+        [SerializeField] float snowRate = 950f;
+        [SerializeField] Vector3 snowArea = new(52f, 1f, 52f);
         [SerializeField] float snowHeight = 13f;
         [SerializeField] Vector2 snowSize = new(0.045f, 0.12f);
 
         [Header("Ground Fog")]
-        [SerializeField] Vector3 fogArea = new(86f, 2f, 116f);
-        [SerializeField] Color fogColor = new(0.78f, 0.74f, 0.9f, 0.11f);
-        [SerializeField] float fogRate = 7f;
+        [SerializeField] Vector3 fogArea = new(140f, 2.5f, 200f);
+        [SerializeField] Color fogColor = new(0.42f, 0.48f, 0.66f, 0.13f);
+        [SerializeField] float fogRate = 16f;
 
         ParticleSystem snow;
         Transform follow;

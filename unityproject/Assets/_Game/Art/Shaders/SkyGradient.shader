@@ -11,6 +11,11 @@ Shader "Christmas/SkyGradient"
         _SunSize ("Sun Size", Range(0.1, 4)) = 1
         _SunGlow ("Sun Glow", Range(0, 2)) = 0.7
         _Stars ("Stars", Range(0, 2)) = 0.8
+        _GlowColor ("City Glow", Color) = (0, 0, 0, 1)
+        _GlowHeight ("City Glow Height", Range(0.01, 1)) = 0.18
+        _CloudColor ("Clouds", Color) = (0, 0, 0, 0)
+        _CloudScale ("Cloud Scale", Range(0.5, 8)) = 2.5
+        _CloudSpeed ("Cloud Speed", Range(0, 0.2)) = 0.01
     }
 
     SubShader
@@ -37,6 +42,11 @@ Shader "Christmas/SkyGradient"
                 float _SunSize;
                 float _SunGlow;
                 float _Stars;
+                float4 _GlowColor;
+                float _GlowHeight;
+                float4 _CloudColor;
+                float _CloudScale;
+                float _CloudSpeed;
             CBUFFER_END
 
             struct Attributes
@@ -55,6 +65,18 @@ Shader "Christmas/SkyGradient"
                 p = frac(p * 0.3183099 + 0.1);
                 p *= 17.0;
                 return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+            }
+
+            float Noise2(float2 x)
+            {
+                float2 i = floor(x);
+                float2 f = frac(x);
+                f = f * f * (3.0 - 2.0 * f);
+                float a = Hash(float3(i, 0.0));
+                float b = Hash(float3(i + float2(1, 0), 0.0));
+                float c = Hash(float3(i + float2(0, 1), 0.0));
+                float d = Hash(float3(i + float2(1, 1), 0.0));
+                return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
             }
 
             Varyings Vert(Attributes input)
@@ -80,10 +102,17 @@ Shader "Christmas/SkyGradient"
                 float glow = pow(sunDot, 10.0) * _SunGlow + pow(sunDot, 120.0) * 0.6;
                 color += _SunColor.rgb * (disk * 3.0 + glow);
 
+                color += _GlowColor.rgb * exp(-up / max(_GlowHeight, 0.01)) * (1.0 - saturate(down * 6.0));
+
+                float2 cloudUv = direction.xz / max(direction.y + 0.25, 0.05) * _CloudScale + _Time.y * _CloudSpeed;
+                float cloud = Noise2(cloudUv) * 0.55 + Noise2(cloudUv * 2.3 + 11.0) * 0.3 + Noise2(cloudUv * 5.1 + 3.0) * 0.15;
+                cloud = smoothstep(0.42, 0.78, cloud) * smoothstep(0.0, 0.25, up) * _CloudColor.a;
+
                 float3 cell = floor(direction * 220.0);
                 float star = step(0.9965, Hash(cell)) * pow(up, 1.5) * _Stars;
                 float twinkle = 0.6 + 0.4 * sin(_Time.y * 2.0 + Hash(cell + 7.0) * 30.0);
-                color += star * twinkle * (1.0 - saturate(glow));
+                color += star * twinkle * (1.0 - saturate(glow)) * (1.0 - cloud);
+                color = lerp(color, _CloudColor.rgb + _SunColor.rgb * glow * 0.4, cloud);
 
                 return half4(color, 1.0);
             }

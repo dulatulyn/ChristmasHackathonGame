@@ -17,18 +17,26 @@ namespace Christmas.Heroes
         {
             avatar.Motor.State.OnValueChanged += OnStateChanged;
             avatar.Motor.AirJumped += OnAirJumped;
+            avatar.Motor.WallJumped += OnWallJumped;
         }
 
         void OnDisable()
         {
             avatar.Motor.State.OnValueChanged -= OnStateChanged;
             avatar.Motor.AirJumped -= OnAirJumped;
+            avatar.Motor.WallJumped -= OnWallJumped;
         }
 
         void OnAirJumped()
         {
             FxPool.Puff(transform.position + Vector3.up * 0.1f, 12, SnowPuff, 0.7f, 3f, 0.1f);
             if (avatar.Definition != null) FxPool.Sparks(transform.position + Vector3.up * 0.3f, 8, avatar.Definition.color, 4f);
+        }
+
+        void OnWallJumped(Vector3 point, Vector3 normal)
+        {
+            FxPool.Puff(point + normal * 0.15f, 16, SnowPuff, 0.8f, 3.5f, 0.15f);
+            if (avatar.Definition != null) FxPool.Sparks(point + normal * 0.2f, 10, avatar.Definition.color, 5f);
         }
 
         void OnStateChanged(MoveState previous, MoveState current)

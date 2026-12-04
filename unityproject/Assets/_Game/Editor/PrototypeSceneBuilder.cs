@@ -23,6 +23,7 @@ namespace Christmas.EditorTools
         const string MaterialFolder = "Assets/_Game/Art/Materials";
         const string DataRoot = "Assets/_Game/Data";
         const string PrefabListPath = "Assets/DefaultNetworkPrefabs.asset";
+        const string MapPrefabPath = "Assets/_Game/Prefabs/Map/ChristmasTown.prefab";
 
         static readonly Vector4[] CoverLayout =
         {
@@ -226,27 +227,29 @@ namespace Christmas.EditorTools
             var camera = Camera.main;
             camera.gameObject.AddComponent<ThirdPersonCamera>();
             camera.transform.SetPositionAndRotation(new Vector3(0f, 26f, -58f), Quaternion.Euler(24f, 0f, 0f));
-            camera.farClipPlane = 400f;
+            camera.farClipPlane = 170f;
+            camera.backgroundColor = new Color(0.05f, 0.07f, 0.14f);
 
             var sun = Object.FindAnyObjectByType<Light>();
-            sun.transform.rotation = Quaternion.Euler(22f, -38f, 0f);
-            sun.color = new Color(1f, 0.8f, 0.6f);
-            sun.intensity = 1.5f;
+            sun.name = "Moon";
+            sun.transform.rotation = Quaternion.Euler(38f, -32f, 0f);
+            sun.color = new Color(0.74f, 0.8f, 0.95f);
+            sun.intensity = 0.5f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.85f;
+            sun.shadowStrength = 0.7f;
 
             var sky = GetSkybox();
             sky.SetVector("_SunDirection", -sun.transform.forward);
             RenderSettings.skybox = sky;
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.62f, 0.6f, 0.85f);
-            RenderSettings.ambientEquatorColor = new Color(0.72f, 0.6f, 0.72f);
-            RenderSettings.ambientGroundColor = new Color(0.45f, 0.48f, 0.62f);
+            RenderSettings.ambientSkyColor = new Color(0.3f, 0.33f, 0.44f);
+            RenderSettings.ambientEquatorColor = new Color(0.29f, 0.27f, 0.3f);
+            RenderSettings.ambientGroundColor = new Color(0.16f, 0.15f, 0.18f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.0095f;
-            RenderSettings.fogColor = new Color(0.72f, 0.66f, 0.82f);
+            RenderSettings.fogDensity = 0.0125f;
+            RenderSettings.fogColor = new Color(0.14f, 0.15f, 0.21f);
 
             UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(camera).renderPostProcessing = true;
             var volume = new GameObject("GlobalVolume").AddComponent<UnityEngine.Rendering.Volume>();
@@ -254,34 +257,19 @@ namespace Christmas.EditorTools
             volume.sharedProfile = GetVolumeProfile();
             new GameObject("WinterAtmosphere").AddComponent<WinterAtmosphere>();
 
-            var arena = new GameObject("Arena").transform;
-            Primitive(PrimitiveType.Plane, "Ground", arena, Vector3.zero, new Vector3(8f, 1f, 11f), snow, true);
-            Primitive(PrimitiveType.Plane, "OuterGround", null, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 1f, 60f), snow);
-            var surface = arena.gameObject.AddComponent<NavMeshSurface>();
-            surface.collectObjects = CollectObjects.Children;
-            surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
-            navMeshForScene = surface;
-            Block(arena, "WallNorth", new Vector3(0f, 2f, 55f), new Vector3(80f, 4f, 1f), cover);
-            Block(arena, "WallSouth", new Vector3(0f, 2f, -55f), new Vector3(80f, 4f, 1f), cover);
-            Block(arena, "WallEast", new Vector3(40f, 2f, 0f), new Vector3(1f, 4f, 110f), cover);
-            Block(arena, "WallWest", new Vector3(-40f, 2f, 0f), new Vector3(1f, 4f, 110f), cover);
-            Block(arena, "CenterTree", new Vector3(0f, 3f, 0f), new Vector3(4f, 6f, 4f), wood);
-
-            foreach (var c in CoverLayout)
+            var mapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MapPrefabPath);
+            if (mapPrefab != null)
             {
-                foreach (float side in new[] { 1f, -1f })
-                {
-                    Block(arena, "Cover", new Vector3(c.x, c.w * 0.5f, c.y * side), new Vector3(c.z, c.w, Mathf.Max(1.5f, c.z * 0.35f)), c.w > 4f ? wood : cover);
-                }
+                var map = (GameObject)PrefabUtility.InstantiatePrefab(mapPrefab, scene);
+                map.name = "ChristmasTown";
+                var mapSurface = map.AddComponent<NavMeshSurface>();
+                mapSurface.collectObjects = CollectObjects.Children;
+                mapSurface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
+                navMeshForScene = mapSurface;
             }
-
-            BuildGameplayMarkers(arena);
-
-            var spawns = new GameObject("SpawnPoints").transform;
-            for (int i = 0; i < 3; i++)
+            else
             {
-                SpawnPoint(spawns, Team.Red, new Vector3(-5f + i * 5f, 0.1f, -49f), 0f);
-                SpawnPoint(spawns, Team.Blue, new Vector3(-5f + i * 5f, 0.1f, 49f), 180f);
+                BuildGreyboxArena(snow, cover, wood);
             }
 
             var net = new GameObject("NetworkManager");
@@ -312,6 +300,39 @@ namespace Christmas.EditorTools
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        static void BuildGreyboxArena(Material snow, Material cover, Material wood)
+        {
+            var arena = new GameObject("Arena").transform;
+            Primitive(PrimitiveType.Plane, "Ground", arena, Vector3.zero, new Vector3(8f, 1f, 11f), snow, true);
+            Primitive(PrimitiveType.Plane, "OuterGround", null, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 1f, 60f), snow);
+            var surface = arena.gameObject.AddComponent<NavMeshSurface>();
+            surface.collectObjects = CollectObjects.Children;
+            surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
+            navMeshForScene = surface;
+            Block(arena, "WallNorth", new Vector3(0f, 2f, 55f), new Vector3(80f, 4f, 1f), cover);
+            Block(arena, "WallSouth", new Vector3(0f, 2f, -55f), new Vector3(80f, 4f, 1f), cover);
+            Block(arena, "WallEast", new Vector3(40f, 2f, 0f), new Vector3(1f, 4f, 110f), cover);
+            Block(arena, "WallWest", new Vector3(-40f, 2f, 0f), new Vector3(1f, 4f, 110f), cover);
+            Block(arena, "CenterTree", new Vector3(0f, 3f, 0f), new Vector3(4f, 6f, 4f), wood);
+
+            foreach (var c in CoverLayout)
+            {
+                foreach (float side in new[] { 1f, -1f })
+                {
+                    Block(arena, "Cover", new Vector3(c.x, c.w * 0.5f, c.y * side), new Vector3(c.z, c.w, Mathf.Max(1.5f, c.z * 0.35f)), c.w > 4f ? wood : cover);
+                }
+            }
+
+            BuildGameplayMarkers(arena);
+
+            var spawns = new GameObject("SpawnPoints").transform;
+            for (int i = 0; i < 3; i++)
+            {
+                SpawnPoint(spawns, Team.Red, new Vector3(-5f + i * 5f, 0.1f, -49f), 0f);
+                SpawnPoint(spawns, Team.Blue, new Vector3(-5f + i * 5f, 0.1f, 49f), 180f);
+            }
         }
 
         static void BuildFxLibrary(Material solid)
@@ -416,10 +437,19 @@ namespace Christmas.EditorTools
         static Material GetSkybox()
         {
             var material = ShaderMaterial("M_SkyDusk", "Christmas/SkyGradient");
-            material.SetColor("_TopColor", new Color(0.13f, 0.14f, 0.38f));
-            material.SetColor("_HorizonColor", new Color(1f, 0.62f, 0.52f));
-            material.SetColor("_BottomColor", new Color(0.4f, 0.38f, 0.52f));
-            material.SetColor("_SunColor", new Color(1f, 0.72f, 0.45f));
+            material.SetColor("_TopColor", new Color(0.02f, 0.035f, 0.1f));
+            material.SetColor("_HorizonColor", new Color(0.15f, 0.17f, 0.28f));
+            material.SetColor("_BottomColor", new Color(0.1f, 0.11f, 0.18f));
+            material.SetFloat("_HorizonSharpness", 0.45f);
+            material.SetColor("_SunColor", new Color(0.75f, 0.82f, 1f));
+            material.SetFloat("_SunSize", 2.2f);
+            material.SetFloat("_SunGlow", 0.35f);
+            material.SetFloat("_Stars", 1.3f);
+            material.SetColor("_GlowColor", new Color(0.55f, 0.32f, 0.2f));
+            material.SetFloat("_GlowHeight", 0.12f);
+            material.SetColor("_CloudColor", new Color(0.09f, 0.1f, 0.17f, 0.75f));
+            material.SetFloat("_CloudScale", 1.6f);
+            material.SetFloat("_CloudSpeed", 0.008f);
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -433,27 +463,27 @@ namespace Christmas.EditorTools
             AssetDatabase.CreateAsset(profile, path);
 
             var bloom = profile.Add<UnityEngine.Rendering.Universal.Bloom>(true);
-            bloom.threshold.Override(0.95f);
-            bloom.intensity.Override(0.55f);
-            bloom.scatter.Override(0.65f);
-            bloom.tint.Override(new Color(1f, 0.92f, 0.85f));
+            bloom.threshold.Override(0.85f);
+            bloom.intensity.Override(1.1f);
+            bloom.scatter.Override(0.72f);
+            bloom.tint.Override(new Color(1f, 0.86f, 0.68f));
 
             var tonemap = profile.Add<UnityEngine.Rendering.Universal.Tonemapping>(true);
             tonemap.mode.Override(UnityEngine.Rendering.Universal.TonemappingMode.ACES);
 
             var adjust = profile.Add<UnityEngine.Rendering.Universal.ColorAdjustments>(true);
-            adjust.postExposure.Override(-0.15f);
-            adjust.contrast.Override(16f);
-            adjust.saturation.Override(12f);
+            adjust.postExposure.Override(0.35f);
+            adjust.contrast.Override(14f);
+            adjust.saturation.Override(-4f);
 
             var white = profile.Add<UnityEngine.Rendering.Universal.WhiteBalance>(true);
-            white.temperature.Override(-6f);
-            white.tint.Override(6f);
+            white.temperature.Override(5f);
+            white.tint.Override(2f);
 
             var vignette = profile.Add<UnityEngine.Rendering.Universal.Vignette>(true);
-            vignette.intensity.Override(0.26f);
+            vignette.intensity.Override(0.3f);
             vignette.smoothness.Override(0.45f);
-            vignette.color.Override(new Color(0.12f, 0.05f, 0.2f));
+            vignette.color.Override(new Color(0.02f, 0.03f, 0.08f));
 
             foreach (var component in profile.components) AssetDatabase.AddObjectToAsset(component, profile);
             EditorUtility.SetDirty(profile);

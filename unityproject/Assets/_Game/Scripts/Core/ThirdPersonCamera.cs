@@ -12,6 +12,8 @@ namespace Christmas.Core
         [SerializeField] float maxPitch = 70f;
         [SerializeField] float collisionRadius = 0.25f;
         [SerializeField] LayerMask collisionMask = ~0;
+        [SerializeField] float detailCullDistance = 48f;
+        [SerializeField] float ballExtraDistance = 3.4f;
 
         public static ThirdPersonCamera Instance { get; private set; }
 
@@ -24,12 +26,21 @@ namespace Christmas.Core
 
         float defaultFov;
         float heightDrop;
+        float extraDistance;
 
         void Awake()
         {
             Instance = this;
             Camera = GetComponent<Camera>();
             defaultFov = Camera.fieldOfView;
+            int detail = LayerMask.NameToLayer("Detail");
+            if (detail >= 0)
+            {
+                var distances = new float[32];
+                distances[detail] = detailCullDistance;
+                Camera.layerCullDistances = distances;
+                Camera.layerCullSpherical = true;
+            }
         }
 
         void Update()
@@ -43,7 +54,10 @@ namespace Christmas.Core
         {
             var local = Heroes.HeroAvatar.Local;
             var moveState = local != null && Target == local.transform ? local.Motor.State.Value : Heroes.MoveState.Grounded;
+            bool rolling = local != null && Target == local.transform && local.Abilities != null && local.Abilities.State.Value == Heroes.HeroState.GiantBall;
             float kick = moveState == Heroes.MoveState.Dash ? 9f : moveState == Heroes.MoveState.Slide ? 6f : 0f;
+            if (rolling) kick += 5f;
+            extraDistance = Mathf.Lerp(extraDistance, rolling ? ballExtraDistance : 0f, 1f - Mathf.Exp(-4f * Time.deltaTime));
             float fov = FovOverride > 0f ? FovOverride : defaultFov + kick;
             Camera.fieldOfView = Mathf.Lerp(Camera.fieldOfView, fov, 1f - Mathf.Exp(-10f * Time.deltaTime));
             float targetDrop = moveState is Heroes.MoveState.Slide or Heroes.MoveState.Crouch ? 0.65f : 0f;
@@ -59,10 +73,11 @@ namespace Christmas.Core
             }
 
             Quaternion rotation = Quaternion.Euler(Pitch, Yaw, 0f);
-            Vector3 pivot = Target.position + Quaternion.Euler(0f, Yaw, 0f) * (shoulderOffset - Vector3.up * heightDrop);
+            Vector3 pivot = Target.position + Quaternion.Euler(0f, Yaw, 0f) * (shoulderOffset - Vector3.up * heightDrop) + Vector3.up * (extraDistance * 0.4f);
             Vector3 back = rotation * Vector3.back;
-            float actualDistance = distance;
-            if (Physics.SphereCast(pivot, collisionRadius, back, out var hit, distance, collisionMask, QueryTriggerInteraction.Ignore))
+            float wanted = distance + extraDistance;
+            float actualDistance = wanted;
+            if (Physics.SphereCast(pivot, collisionRadius, back, out var hit, wanted, collisionMask, QueryTriggerInteraction.Ignore))
             {
                 actualDistance = Mathf.Max(0.3f, hit.distance);
             }

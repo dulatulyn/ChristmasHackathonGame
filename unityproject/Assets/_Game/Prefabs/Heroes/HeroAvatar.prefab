@@ -255,6 +255,9 @@ MonoBehaviour:
   airJumps: 1
   airJumpMultiplier: 0.9
   coyoteTime: 0.12
+  wallJumpPush: 8.5
+  wallJumpHeight: 1.05
+  wallProbe: 0.6
   dashSpeed: 21
   dashDuration: 0.24
   dashExitMultiplier: 1.55

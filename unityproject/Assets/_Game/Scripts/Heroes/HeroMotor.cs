@@ -29,6 +29,11 @@ namespace Christmas.Heroes
         [SerializeField] float airJumpMultiplier = 0.9f;
         [SerializeField] float coyoteTime = 0.12f;
 
+        [Header("Wall Jump")]
+        [SerializeField] float wallJumpPush = 8.5f;
+        [SerializeField] float wallJumpHeight = 1.05f;
+        [SerializeField] float wallProbe = 0.6f;
+
         [Header("Dash")]
         [SerializeField] float dashSpeed = 21f;
         [SerializeField] float dashDuration = 0.24f;
@@ -82,6 +87,8 @@ namespace Christmas.Heroes
         bool sliding;
         bool crouching;
         bool wasGrounded;
+        Collider lastWall;
+        Vector3 lastWallNormal;
 
         public float SpeedMultiplier { get; set; } = 1f;
         public bool CanMove { get; set; } = true;
@@ -98,6 +105,7 @@ namespace Christmas.Heroes
         public event System.Action Dashed;
         public event System.Action SlideStarted;
         public event System.Action AirJumped;
+        public event System.Action<Vector3, Vector3> WallJumped;
 
         bool Mobile => CanMove && avatar.Health.IsAlive && !avatar.Status.Stunned.Value && !GameMode.MatchManager.MovementLocked;
 
@@ -159,6 +167,7 @@ namespace Christmas.Heroes
                 {
                     airDashesLeft = airDashes;
                     airJumpsLeft = airJumps;
+                    lastWall = null;
                 }
             }
             wasGrounded = grounded;
@@ -221,6 +230,7 @@ namespace Christmas.Heroes
             {
                 bool canGroundJump = grounded || Time.time - lastGroundedTime < coyoteTime;
                 if (canGroundJump && verticalVelocity <= 0.5f) Jump(definition, 1f);
+                else if (TryWallJump(wishDir, definition)) { }
                 else if (airJumpsLeft > 0)
                 {
                     airJumpsLeft--;
@@ -238,6 +248,48 @@ namespace Christmas.Heroes
                 : !controller.isGrounded ? MoveState.Air
                 : crouching ? MoveState.Crouch
                 : MoveState.Grounded);
+        }
+
+        bool TryWallJump(Vector3 wishDir, HeroDefinition definition)
+        {
+            if (!FindWall(out var hit)) return false;
+            Vector3 normal = Vector3.ProjectOnPlane(hit.normal, Vector3.up).normalized;
+            if (hit.collider == lastWall && Vector3.Dot(normal, lastWallNormal) > 0.7f) return false;
+            lastWall = hit.collider;
+            lastWallNormal = normal;
+
+            Vector3 along = Vector3.ProjectOnPlane(planarVelocity, normal);
+            Vector3 steer = wishDir.sqrMagnitude > 0.01f ? Vector3.ProjectOnPlane(wishDir, normal) * 2.5f : Vector3.zero;
+            planarVelocity = normal * wallJumpPush + along * 0.7f + steer;
+            float height = (definition != null ? definition.jumpHeight : 1.2f) * wallJumpHeight;
+            verticalVelocity = Mathf.Sqrt(2f * -gravity * height);
+            lastGroundedTime = -10f;
+            momentumUntil = Time.time + momentumTime;
+            airJumpsLeft = airJumps;
+            EndSlide();
+            WallJumped?.Invoke(hit.point, normal);
+            return true;
+        }
+
+        bool FindWall(out RaycastHit best)
+        {
+            best = default;
+            float bestDistance = float.MaxValue;
+            Vector3 origin = transform.position + controller.center;
+            float radius = controller.radius * 0.85f;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 direction = Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward;
+                if (!Physics.SphereCast(origin, radius, direction, out var hit, wallProbe, ~0, QueryTriggerInteraction.Ignore)) continue;
+                if (Mathf.Abs(hit.normal.y) > 0.35f) continue;
+                if (hit.collider == controller || hit.collider.GetComponentInParent<HeroAvatar>() != null) continue;
+                if (hit.distance < bestDistance)
+                {
+                    bestDistance = hit.distance;
+                    best = hit;
+                }
+            }
+            return bestDistance < float.MaxValue;
         }
 
         void TryDash(Vector3 wishDir, bool grounded, float baseSpeed)
