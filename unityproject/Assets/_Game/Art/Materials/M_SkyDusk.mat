@@ -40,7 +40,7 @@ Material:
     m_Colors:
     - _BottomColor: {r: 0.1, g: 0.11, b: 0.18, a: 1}
     - _CloudColor: {r: 0.09, g: 0.1, b: 0.17, a: 0.75}
-    - _GlowColor: {r: 0.55, g: 0.32, b: 0.2, a: 1}
+    - _GlowColor: {r: 0.3, g: 0.2, b: 0.15, a: 1}
     - _GroundColor: {r: 0.42, g: 0.4, b: 0.5, a: 1}
     - _HorizonColor: {r: 0.15, g: 0.17, b: 0.28, a: 1}
     - _SkyTint: {r: 0.62, g: 0.5, b: 0.72, a: 1}

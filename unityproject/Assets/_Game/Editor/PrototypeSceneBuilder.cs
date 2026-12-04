@@ -445,7 +445,7 @@ namespace Christmas.EditorTools
             material.SetFloat("_SunSize", 2.2f);
             material.SetFloat("_SunGlow", 0.35f);
             material.SetFloat("_Stars", 1.3f);
-            material.SetColor("_GlowColor", new Color(0.55f, 0.32f, 0.2f));
+            material.SetColor("_GlowColor", new Color(0.3f, 0.2f, 0.15f));
             material.SetFloat("_GlowHeight", 0.12f);
             material.SetColor("_CloudColor", new Color(0.09f, 0.1f, 0.17f, 0.75f));
             material.SetFloat("_CloudScale", 1.6f);

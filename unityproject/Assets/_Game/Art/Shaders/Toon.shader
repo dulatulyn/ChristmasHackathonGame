@@ -170,7 +170,7 @@ Shader "Christmas/Toon"
                 float len = max(length(normalCS), 0.0001);
                 float2 offset = (normalCS / len) * (_OutlineWidth * 2.0 / _ScreenParams.xy) * positionCS.w;
                 positionCS.xy += offset;
-                output.positionCS = positionCS;
+                output.positionCS = _OutlineWidth > 0.0001 ? positionCS : float4(2.0, 2.0, 2.0, 1.0);
                 output.fogFactor = ComputeFogFactor(positionCS.z);
                 return output;
             }
