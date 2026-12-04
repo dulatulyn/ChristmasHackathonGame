@@ -150,6 +150,11 @@ namespace Christmas.Heroes
         void Simulate(float dt)
         {
             if (!controller.enabled) return;
+            if (transform.position.y < -15f)
+            {
+                RecoverFromFall();
+                return;
+            }
             ReadIntent(out float yaw, out Vector2 move, out bool jump, out bool dash, out bool crouch);
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
@@ -444,6 +449,14 @@ namespace Christmas.Heroes
 
         [Rpc(SendTo.Owner)]
         public void AddImpulseRpc(Vector3 impulse) => AddImpulse(impulse);
+
+        void RecoverFromFall()
+        {
+            var point = GameMode.TeamSpawnPoint.Pick(avatar.Team.Value);
+            Vector3 target = point != null ? GameMode.TeamSpawnPoint.Jitter(point.position) + Vector3.up * 0.3f : Vector3.up * 2f;
+            Debug.LogWarning($"{avatar.name} fell out of the map in state {State.Value} with hero state {avatar.Abilities.State.Value}, returning to spawn");
+            Teleport(target, point != null ? point.rotation : transform.rotation);
+        }
 
         public void Teleport(Vector3 position, Quaternion rotation)
         {
