@@ -6,10 +6,14 @@ namespace Christmas.Core
     public class WinterAtmosphere : MonoBehaviour
     {
         [Header("Snowfall")]
-        [SerializeField] float snowRate = 950f;
-        [SerializeField] Vector3 snowArea = new(52f, 1f, 52f);
+        [SerializeField] float snowRate = 1250f;
+        [SerializeField] Vector3 snowArea = new(54f, 1f, 54f);
         [SerializeField] float snowHeight = 13f;
-        [SerializeField] Vector2 snowSize = new(0.045f, 0.12f);
+        [SerializeField] Vector2 snowSize = new(0.05f, 0.13f);
+        [SerializeField] float nearRate = 80f;
+        [SerializeField] Vector3 nearArea = new(16f, 1f, 16f);
+        [SerializeField] float nearHeight = 6f;
+        [SerializeField] Vector2 nearSize = new(0.05f, 0.1f);
 
         [Header("Ground Fog")]
         [SerializeField] Vector3 fogArea = new(140f, 2.5f, 200f);
@@ -17,23 +21,27 @@ namespace Christmas.Core
         [SerializeField] float fogRate = 16f;
 
         ParticleSystem snow;
+        ParticleSystem nearSnow;
         Transform follow;
 
         void Start()
         {
-            snow = BuildSnow();
+            snow = BuildSnow("Snowfall", snowRate, snowArea, snowSize, 7f, new Vector2(-2.4f, -1.5f), 9500, 0.02f);
+            nearSnow = BuildSnow("NearSnow", nearRate, nearArea, nearSize, 6f, new Vector2(-1.5f, -0.9f), 600, 0.025f);
             BuildFog();
         }
 
         void LateUpdate()
         {
             if (follow == null && Camera.main != null) follow = Camera.main.transform;
-            if (follow != null && snow != null) snow.transform.position = follow.position + Vector3.up * snowHeight;
+            if (follow == null) return;
+            if (snow != null) snow.transform.position = follow.position + Vector3.up * snowHeight;
+            if (nearSnow != null) nearSnow.transform.position = follow.position + Vector3.up * nearHeight;
         }
 
-        ParticleSystem BuildSnow()
+        ParticleSystem BuildSnow(string name, float rate, Vector3 area, Vector2 size, float lifetime, Vector2 fall, int maxParticles, float maxScreenSize)
         {
-            var go = new GameObject("Snowfall");
+            var go = new GameObject(name);
             go.transform.SetParent(transform, false);
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -42,26 +50,26 @@ namespace Christmas.Core
             main.loop = true;
             main.prewarm = true;
             main.duration = 5f;
-            main.startLifetime = 9f;
+            main.startLifetime = lifetime;
             main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(snowSize.x, snowSize.y);
+            main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
             main.startColor = new Color(1f, 1f, 1f, 0.9f);
-            main.maxParticles = 6000;
+            main.maxParticles = maxParticles;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
 
             var emission = ps.emission;
-            emission.rateOverTime = snowRate;
+            emission.rateOverTime = rate;
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = snowArea;
+            shape.scale = area;
 
             var velocity = ps.velocityOverLifetime;
             velocity.enabled = true;
             velocity.space = ParticleSystemSimulationSpace.World;
             velocity.x = new ParticleSystem.MinMaxCurve(-0.4f, 0.6f);
-            velocity.y = new ParticleSystem.MinMaxCurve(-2.4f, -1.4f);
+            velocity.y = new ParticleSystem.MinMaxCurve(fall.x, fall.y);
             velocity.z = new ParticleSystem.MinMaxCurve(-0.4f, 0.4f);
 
             var noise = ps.noise;
@@ -69,13 +77,14 @@ namespace Christmas.Core
             noise.strength = 0.55f;
             noise.frequency = 0.25f;
             noise.scrollSpeed = 0.2f;
+            noise.quality = ParticleSystemNoiseQuality.Low;
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = FxPool.CreateParticleMaterial(FxPool.Flake, false);
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
-            renderer.maxParticleSize = 0.02f;
+            renderer.maxParticleSize = maxScreenSize;
             ps.Play();
             return ps;
         }

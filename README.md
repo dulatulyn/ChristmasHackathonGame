@@ -34,11 +34,12 @@
 
 ## Запуск и деплой
 
-- В редакторе: сцена `Assets/_Game/Scenes/Prototype.unity`, Play, «Хост» в меню
+- В редакторе: сцена `Assets/_Game/Scenes/Prototype.unity`, Play. «Играть с ботами» работает офлайн, «Локальный сервер (тест)» есть только в редакторе
 - Сборка: меню `Christmas → Build` (WebGL-клиент и Linux-сервер) в папку `Builds/`
-- VM (Ubuntu): `deploy/setup-vm.sh` один раз, затем локально `deploy/deploy.sh user@IP`
-- Игра открывается по `https://IP.sslip.io`, клиент сам подключается к `wss://IP.sslip.io:7778`
-- Быстрый вход по ссылке: `?join=1&hero=Snowman&nick=Имя`
+- VM (Ubuntu): `deploy/setup-vm.sh` один раз, затем локально `deploy/deploy.sh user@IP`. В фаерволе открыть TCP 80, 443, 7781–7784
+- На VM работают 4 публичные комнаты (`christmas-room@1..4`), каждая пишет статус в `https://IP.sslip.io/status/roomN.json`
+- Игра открывается по `https://IP.sslip.io`: «Играть онлайн» выбирает комнату сама, «Серверы» показывает список комнат с игроками и счётом
+- Ссылки: `?join=1` — быстрый вход, `?room=2` — конкретная комната, `&hero=Snowman&nick=Имя`
 
 ## Стек
 
@@ -74,3 +75,7 @@ unityproject/            Unity-проект
 | Rubik Mono One (шрифт) | Hubert & Fischer | SIL OFL 1.1 | https://fonts.google.com/specimen/Rubik+Mono+One |
 | Иконки способностей и HUD (30 шт., список в `Assets/_Game/Resources/Icons/IconCredits.txt`) | Lorc, Delapouite, Skoll, sbed, Caro Asercion — game-icons.net | CC BY 3.0 | https://game-icons.net |
 | Particle Pack, Smoke Particles | Kenney | CC0 | https://kenney.nl/assets/particle-pack |
+| Medieval Village MegaKit (дома, стены, крыши) | Quaternius | CC0 | https://opengameart.org/content/medieval-village-megakit |
+| Fantasy Props MegaKit (лавки, бочки, скамейки) | Quaternius | CC0 | https://opengameart.org/content/fantasy-props-megakit |
+| Holiday Bits (фонари, ёлка, подарки, снеговики) | Kay Lousberg (KayKit) | CC0 | https://kaylousberg.itch.io/holiday-bits |
+| Holiday Kit (сугробы, венки, олени, сани) | Kenney | CC0 | https://opengameart.org/content/holiday-kit |

@@ -257,11 +257,13 @@ namespace Christmas.EditorTools
             volume.sharedProfile = GetVolumeProfile();
             new GameObject("WinterAtmosphere").AddComponent<WinterAtmosphere>();
 
+            MapOptimizer.OptimizePrefab();
             var mapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MapPrefabPath);
             if (mapPrefab != null)
             {
                 var map = (GameObject)PrefabUtility.InstantiatePrefab(mapPrefab, scene);
                 map.name = "ChristmasTown";
+                map.AddComponent<MapCombiner>();
                 var mapSurface = map.AddComponent<NavMeshSurface>();
                 mapSurface.collectObjects = CollectObjects.Children;
                 mapSurface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
@@ -467,6 +469,9 @@ namespace Christmas.EditorTools
             bloom.intensity.Override(1.1f);
             bloom.scatter.Override(0.72f);
             bloom.tint.Override(new Color(1f, 0.86f, 0.68f));
+            bloom.downscale.Override(UnityEngine.Rendering.Universal.BloomDownscaleMode.Quarter);
+            bloom.maxIterations.Override(5);
+            bloom.highQualityFiltering.Override(false);
 
             var tonemap = profile.Add<UnityEngine.Rendering.Universal.Tonemapping>(true);
             tonemap.mode.Override(UnityEngine.Rendering.Universal.TonemappingMode.ACES);

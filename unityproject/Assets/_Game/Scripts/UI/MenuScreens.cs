@@ -18,6 +18,7 @@ namespace Christmas.UI
             Main,
             Connecting,
             Server,
+            Rooms,
             HeroSelect,
             Pause,
         }
@@ -32,6 +33,17 @@ namespace Christmas.UI
             public Text Role;
         }
 
+        class RoomRow
+        {
+            public RectTransform Root;
+            public Text Name;
+            public Text Info;
+            public Text Players;
+            public Button Join;
+            public CanvasGroup Group;
+            public RoomEntry Entry;
+        }
+
         [SerializeField] HeroRoster roster;
 
         readonly List<(Text label, string key)> localized = new();
@@ -40,7 +52,13 @@ namespace Christmas.UI
 
         RectTransform root;
         InputField nickname;
-        InputField address;
+        readonly List<RoomRow> roomRows = new();
+        Text roomsStatus;
+        Text roomsEmpty;
+        bool browsingRooms;
+        bool pendingQuickPlay;
+        int pendingRoom = -1;
+        float nextRoomRefresh;
         Text status;
         Text serverInfo;
         Text detailName;
@@ -73,13 +91,22 @@ namespace Christmas.UI
             string nick = ServerEndpoint.GetPageParam("nick");
             if (!string.IsNullOrEmpty(nick)) SetNickname(nick);
             autoHero = ServerEndpoint.GetPageParam("hero");
-            if (!string.IsNullOrEmpty(ServerEndpoint.GetPageParam("join")) && NetworkLauncher.Instance != null && !NetworkLauncher.IsDedicatedServer)
-                NetworkLauncher.Instance.StartClient();
+            if (NetworkLauncher.IsDedicatedServer) return;
+
+            var directory = NetworkLauncher.Instance != null ? RoomDirectory.Ensure(NetworkLauncher.Instance.Settings) : null;
+            if (directory != null) directory.Updated += OnRoomsUpdated;
+            string server = ServerEndpoint.GetPageParam("server");
+            string roomParam = ServerEndpoint.GetPageParam("room");
+            if (!string.IsNullOrEmpty(server)) NetworkLauncher.Instance?.StartClient(server);
+            else if (!string.IsNullOrEmpty(roomParam) && int.TryParse(roomParam, out int room)) { pendingRoom = room; directory?.Refresh(); }
+            else if (!string.IsNullOrEmpty(ServerEndpoint.GetPageParam("join"))) QuickPlay();
+            else directory?.Refresh();
         }
 
         void OnDestroy()
         {
             Localization.Changed -= OnLanguageChanged;
+            if (RoomDirectory.Instance != null) RoomDirectory.Instance.Updated -= OnRoomsUpdated;
             var manager = NetworkManager.Singleton;
             if (manager != null) manager.OnClientDisconnectCallback -= OnClientDisconnect;
         }
@@ -107,6 +134,7 @@ namespace Christmas.UI
             screens[Screen.Main] = BuildMain();
             screens[Screen.Connecting] = BuildConnecting();
             screens[Screen.Server] = BuildServer();
+            screens[Screen.Rooms] = BuildRooms();
             screens[Screen.HeroSelect] = BuildHeroSelect();
             screens[Screen.Pause] = BuildPause();
             foreach (var screen in screens.Values) screen.gameObject.SetActive(false);
@@ -127,9 +155,9 @@ namespace Christmas.UI
                 if (label != null) label.text = UiText.Get(key);
             }
             if (nickname != null) ((Text)nickname.placeholder).text = UiText.Get("nickname");
-            if (address != null) ((Text)address.placeholder).text = UiText.Get("address");
             foreach (var card in cards) FillCard(card);
             ShowDetails();
+            RefreshRoomRows();
         }
 
         RectTransform BuildMain()
@@ -153,10 +181,11 @@ namespace Christmas.UI
             nickname.characterLimit = LocalProfile.MaxNicknameLength;
             nickname.onEndEdit.AddListener(SetNickname);
 
-            Localized(UiKit.Button(card, "PlayBots", "", UiKit.Berry, UiKit.Gold, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -128f), new Vector2(460f, 82f), PlayWithBots, 30).GetComponentInChildren<Text>(), "play_bots");
-            Localized(UiKit.Button(card, "Host", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -228f), new Vector2(460f, 64f), HostGame, 24).GetComponentInChildren<Text>(), "host");
-            address = UiKit.Input(card, "Address", "", "", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -310f), new Vector2(460f, 52f));
-            Localized(UiKit.Button(card, "Join", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -376f), new Vector2(460f, 64f), JoinGame, 24).GetComponentInChildren<Text>(), "join");
+            Localized(UiKit.Button(card, "PlayOnline", "", UiKit.Berry, UiKit.Gold, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -128f), new Vector2(460f, 82f), QuickPlay, 30).GetComponentInChildren<Text>(), "play_online");
+            Localized(UiKit.Button(card, "Servers", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -228f), new Vector2(460f, 64f), OpenRooms, 24).GetComponentInChildren<Text>(), "servers");
+            Localized(UiKit.Button(card, "PlayBots", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -310f), new Vector2(460f, 64f), PlayWithBots, 24).GetComponentInChildren<Text>(), "play_bots");
+            if (Application.isEditor)
+                Localized(UiKit.Button(card, "Host", "", new Color(0.36f, 0.34f, 0.42f), UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -384f), new Vector2(360f, 48f), HostGame, 18).GetComponentInChildren<Text>(), "host");
             status = UiKit.Label(card, "Status", "", 18, UiKit.Berry, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -454f), new Vector2(500f, 26f), false, 0f);
 
             Localized(UiKit.Label(card, "LangLabel", "", 16, new Color(0.3f, 0.28f, 0.32f), TextAnchor.MiddleLeft, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-170f, 44f), new Vector2(120f, 30f), true, 0f), "language");
@@ -187,6 +216,34 @@ namespace Christmas.UI
             Localized(UiKit.Label(card, "Title", "", 30, UiKit.PineDeep, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(500f, 44f), true, 0f), "server_running");
             serverInfo = UiKit.Label(card, "Info", "", 22, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(500f, 40f), false, 0f);
             Localized(UiKit.Button(card, "Stop", "", UiKit.Berry, UiKit.Gold, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -66f), new Vector2(260f, 60f), Leave, 22).GetComponentInChildren<Text>(), "stop");
+            return screen;
+        }
+
+        RectTransform BuildRooms()
+        {
+            var screen = UiKit.Stretch("Rooms", root);
+            var titlePlate = UiKit.Panel(screen, "Title", UiKit.Berry, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(700f, 84f));
+            Localized(UiKit.Label(titlePlate, "Text", "", 38, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -4f), new Vector2(680f, 70f), true, 0f), "servers_title");
+
+            var card = UiKit.Panel(screen, "Card", UiKit.Cream, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -30f), new Vector2(1000f, 680f), true, UiKit.Berry, 6f);
+            for (int i = 0; i < 5; i++)
+            {
+                var row = new RoomRow();
+                row.Root = UiKit.Panel(card, $"Row{i}", new Color(1f, 0.99f, 0.96f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f - i * 104f), new Vector2(920f, 90f), false, UiKit.PineDeep, 3f);
+                row.Group = row.Root.gameObject.AddComponent<CanvasGroup>();
+                row.Name = UiKit.Label(row.Root, "Name", "", 24, UiKit.Ink, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(26f, 15f), new Vector2(540f, 36f), true, 0f);
+                row.Info = UiKit.Label(row.Root, "Info", "", 18, new Color(0.35f, 0.32f, 0.38f), TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(26f, -19f), new Vector2(560f, 28f), false, 0f);
+                row.Players = UiKit.Label(row.Root, "Players", "", 30, UiKit.PineDeep, TextAnchor.MiddleRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-206f, 0f), new Vector2(150f, 50f), true, 0f);
+                var captured = row;
+                row.Join = UiKit.Button(row.Root, "Join", "", UiKit.Berry, UiKit.Gold, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(170f, 60f), () => JoinRoom(captured.Entry), 22);
+                Localized(row.Join.GetComponentInChildren<Text>(), "join_room");
+                row.Root.gameObject.SetActive(false);
+                roomRows.Add(row);
+            }
+            roomsEmpty = UiKit.Label(card, "Empty", "", 24, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(860f, 140f), false, 0f);
+            roomsStatus = UiKit.Label(card, "Status", "", 18, UiKit.Berry, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 104f), new Vector2(860f, 28f), false, 0f);
+            Localized(UiKit.Button(card, "Refresh", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-140f, 52f), new Vector2(250f, 62f), RefreshRooms, 22).GetComponentInChildren<Text>(), "refresh");
+            Localized(UiKit.Button(card, "Back", "", UiKit.Berry, UiKit.Gold, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(140f, 52f), new Vector2(250f, 62f), CloseRooms, 22).GetComponentInChildren<Text>(), "back");
             return screen;
         }
 
@@ -298,6 +355,11 @@ namespace Christmas.UI
             if (hud != null) hud.SetVisible(current is Screen.None or Screen.Pause);
 
             if (current == Screen.Server) UpdateServerInfo();
+            if (current == Screen.Rooms && Time.unscaledTime >= nextRoomRefresh)
+            {
+                nextRoomRefresh = Time.unscaledTime + 4f;
+                RoomDirectory.Instance?.Refresh();
+            }
             if (current == Screen.HeroSelect) UpdateTeamButtons();
             ApplyAutoHero();
         }
@@ -309,7 +371,7 @@ namespace Christmas.UI
             {
                 paused = false;
                 choosingHero = false;
-                return Screen.Main;
+                return browsingRooms ? Screen.Rooms : Screen.Main;
             }
             if (manager.IsServer && !manager.IsClient) return Screen.Server;
             if (PlayerSession.Local == null) return Screen.Connecting;
@@ -329,7 +391,7 @@ namespace Christmas.UI
 
         void LateUpdate()
         {
-            if (current is not (Screen.Main or Screen.Connecting or Screen.Server)) return;
+            if (current is not (Screen.Main or Screen.Connecting or Screen.Server or Screen.Rooms)) return;
             var cam = ThirdPersonCamera.Instance;
             if (cam == null || cam.Target != null) return;
             orbitAngle += Time.deltaTime * 4f;
@@ -423,21 +485,117 @@ namespace Christmas.UI
         void PlayWithBots()
         {
             SetNickname(nickname.text);
+            browsingRooms = false;
             if (BotManager.Instance != null) BotManager.Instance.Enabled = true;
-            status.text = NetworkLauncher.Instance.StartHost() ? "" : UiText.Get("failed");
+            status.text = NetworkLauncher.Instance.StartOffline() ? "" : UiText.Get("failed");
+        }
+
+        void QuickPlay()
+        {
+            if (nickname != null) SetNickname(nickname.text);
+            var directory = RoomDirectory.Instance;
+            if (directory == null) return;
+            pendingQuickPlay = true;
+            status.text = UiText.Get("searching");
+            directory.Refresh();
+        }
+
+        void OpenRooms()
+        {
+            SetNickname(nickname.text);
+            browsingRooms = true;
+            roomsStatus.text = "";
+            nextRoomRefresh = 0f;
+            RefreshRoomRows();
+        }
+
+        void CloseRooms()
+        {
+            browsingRooms = false;
+        }
+
+        void RefreshRooms()
+        {
+            roomsStatus.text = UiText.Get("searching");
+            nextRoomRefresh = Time.unscaledTime + 4f;
+            RoomDirectory.Instance?.Refresh();
+        }
+
+        void OnRoomsUpdated()
+        {
+            var directory = RoomDirectory.Instance;
+            if (roomsStatus != null) roomsStatus.text = "";
+            RefreshRoomRows();
+            if (directory == null) return;
+
+            if (pendingRoom >= 0)
+            {
+                var room = directory.Find(pendingRoom);
+                pendingRoom = -1;
+                if (room != null && room.Joinable) { JoinRoom(room); return; }
+                browsingRooms = true;
+            }
+            if (!pendingQuickPlay) return;
+            pendingQuickPlay = false;
+            var best = directory.PickBest();
+            if (best != null) JoinRoom(best);
+            else status.text = UiText.Get("no_servers");
+        }
+
+        void JoinRoom(RoomEntry room)
+        {
+            if (room == null || !room.Joinable) return;
+            if (nickname != null) SetNickname(nickname.text);
+            if (BotManager.Instance != null) BotManager.Instance.Enabled = true;
+            bool started = NetworkLauncher.Instance.StartClient(room);
+            browsingRooms = false;
+            status.text = started ? "" : UiText.Get("failed");
+        }
+
+        void RefreshRoomRows()
+        {
+            if (roomRows.Count == 0) return;
+            var rooms = RoomDirectory.Instance != null ? RoomDirectory.Instance.Rooms : new List<RoomEntry>();
+            int shown = 0;
+            for (int i = 0; i < roomRows.Count; i++)
+            {
+                var row = roomRows[i];
+                var entry = i < rooms.Count ? rooms[i] : null;
+                row.Entry = entry;
+                row.Root.gameObject.SetActive(entry != null);
+                if (entry == null) continue;
+                shown++;
+                row.Name.text = entry.Local ? UiText.Get("room_local") : UiText.Get($"room_name_{entry.Index}");
+                row.Info.text = RoomInfo(entry);
+                row.Players.text = entry.Local || entry.Status == null ? "—" : $"{entry.Status.humans}/{entry.Status.max}";
+                row.Join.interactable = entry.Joinable;
+                row.Group.alpha = entry.Joinable ? 1f : 0.55f;
+            }
+            bool loaded = RoomDirectory.Instance != null && RoomDirectory.Instance.Loaded;
+            roomsEmpty.text = shown == 0 ? UiText.Get(loaded ? "no_servers" : "searching") : "";
+        }
+
+        static string RoomInfo(RoomEntry entry)
+        {
+            if (entry.Local) return UiText.Get("room_local_info");
+            if (!entry.Online || entry.Status == null) return UiText.Get("room_offline");
+            string info = entry.Status.phase switch
+            {
+                "Playing" or "Countdown" or "RoundOver" => string.Format(UiText.Get("room_round"), Mathf.Max(1, entry.Status.round), entry.Status.red, entry.Status.blue),
+                "MatchOver" => UiText.Get("room_match_over"),
+                _ => UiText.Get("room_waiting"),
+            };
+            if (entry.Full) info += " · " + UiText.Get("room_full");
+            else if (entry.Status.bots > 0) info += " · " + string.Format(UiText.Get("room_bots"), entry.Status.bots);
+            return info;
         }
 
         void HostGame()
         {
             SetNickname(nickname.text);
+            browsingRooms = false;
             if (BotManager.Instance != null) BotManager.Instance.Enabled = false;
             status.text = NetworkLauncher.Instance.StartHost() ? "" : UiText.Get("failed");
-        }
-
-        void JoinGame()
-        {
-            SetNickname(nickname.text);
-            status.text = NetworkLauncher.Instance.StartClient(address.text) ? "" : UiText.Get("failed");
         }
 
         void Fight()

@@ -14,14 +14,16 @@ curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo 
 sudo apt-get update
 sudo apt-get install -y caddy
 
-sudo mkdir -p /srv/christmas/web /srv/christmas/server
+sudo mkdir -p /srv/christmas/web /srv/christmas/server /srv/christmas/status /srv/christmas/logs
 sudo chown -R "$USER":"$USER" /srv/christmas
 
 sed "s/__DOMAIN__/${DOMAIN}/g" "$(dirname "$0")/Caddyfile" | sudo tee /etc/caddy/Caddyfile >/dev/null
-sed "s/__USER__/${USER}/g" "$(dirname "$0")/christmas-server.service" | sudo tee /etc/systemd/system/christmas-server.service >/dev/null
+sed "s/__USER__/${USER}/g" "$(dirname "$0")/christmas-room@.service" | sudo tee /etc/systemd/system/christmas-room@.service >/dev/null
 
 sudo systemctl daemon-reload
-sudo systemctl enable christmas-server
+sudo systemctl disable --now christmas-server 2>/dev/null || true
+for room in 1 2 3 4; do sudo systemctl enable "christmas-room@${room}"; done
 sudo systemctl restart caddy
 
 echo "Ready: https://${DOMAIN}"
+echo "Open GCP firewall TCP ports: 80, 443, 7781-7784"

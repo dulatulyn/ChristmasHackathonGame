@@ -1,0 +1,4 @@
+KayKit : Holiday Bits 1.0 (FREE tier) - by Kay Lousberg (www.kaylousberg.com)
+Source: https://kaylousberg.itch.io/holiday-bits
+License: CC0 1.0 (itch page: "Asset license: Creative Commons Zero v1.0 Universal", checked 2026-12-04). The zip ships no License.txt.
+Kept: Assets/fbx(unity) + Textures (gltf/obj/plain-fbx variants dropped).

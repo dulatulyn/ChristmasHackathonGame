@@ -13,5 +13,13 @@ namespace Christmas.Net
         [Header("Browser on HTTPS")]
         public bool useSecureProxyOnHttps = true;
         public ushort secureProxyPort = 7778;
+
+        [Header("Public Rooms")]
+        public string publicHost = "";
+        public int roomCount = 4;
+        public ushort roomBasePort = 7771;
+        public ushort secureRoomBasePort = 7781;
+        public string statusFolder = "status";
+        public int maxPlayers = 6;
     }
 }

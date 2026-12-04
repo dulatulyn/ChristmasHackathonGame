@@ -284,6 +284,24 @@ namespace Christmas.EditorTools
 
             var air = sm.AddState("Air");
             air.motion = Pick(clips, "Jump_Loop", "Jump_Idle");
+            var jumpStart = sm.AddState("JumpStart");
+            jumpStart.motion = Pick(clips, "Jump_Start", "NinjaJump_Start", "Jump_Loop");
+            jumpStart.speed = 2.2f;
+            var startToAir = jumpStart.AddTransition(air);
+            startToAir.hasExitTime = true;
+            startToAir.exitTime = 0.55f;
+            startToAir.duration = 0.12f;
+            var land = sm.AddState("Land");
+            land.motion = Pick(clips, "Jump_Land", "NinjaJump_Land", "Idle_Loop");
+            land.speed = 2.2f;
+            var landDone = land.AddTransition(locomotion);
+            landDone.hasExitTime = true;
+            landDone.exitTime = 0.5f;
+            landDone.duration = 0.15f;
+            var landMoving = land.AddTransition(locomotion);
+            landMoving.hasExitTime = false;
+            landMoving.duration = 0.2f;
+            landMoving.AddCondition(AnimatorConditionMode.Greater, 0.7f, "Speed");
             var slideStart = sm.AddState("SlideStart");
             slideStart.motion = Pick(clips, "Slide_Start", "Slide_Loop");
             slideStart.speed = 1.6f;
@@ -302,8 +320,20 @@ namespace Christmas.EditorTools
             AnyTo(sm, slideStart, 0.06f, ("Slide", true), ("Dead", false));
             Back(slide, locomotion, 0.15f, ("Slide", false));
             AnyTo(sm, air, 0.15f, ("Grounded", false), ("Dead", false), ("Dash", false), ("Slide", false));
+            var anyToAir = sm.anyStateTransitions[sm.anyStateTransitions.Length - 1];
+            anyToAir.AddCondition(AnimatorConditionMode.Less, 1.5f, "Vertical");
             sm.RemoveState(dash);
-            Back(air, locomotion, 0.1f, ("Grounded", true));
+            Back(air, land, 0.08f, ("Grounded", true));
+            Back(jumpStart, locomotion, 0.1f, ("Grounded", true));
+            foreach (var from in new[] { locomotion, crouch, land })
+            {
+                var takeoff = from.AddTransition(jumpStart);
+                takeoff.hasExitTime = false;
+                takeoff.duration = 0.06f;
+                takeoff.AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
+                takeoff.AddCondition(AnimatorConditionMode.Greater, 1.5f, "Vertical");
+                takeoff.AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
+            }
             Back(locomotion, crouch, 0.15f, ("Crouch", true));
             Back(crouch, locomotion, 0.15f, ("Crouch", false));
 

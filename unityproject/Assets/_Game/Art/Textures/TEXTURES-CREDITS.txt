@@ -1,0 +1,127 @@
+file | source | author | license | URL
+Surfaces/cobble_snow/cobble_snow_albedo.jpg | Poly Haven 'cobblestone_floor_08' + procedural snow fill (Python) (color-graded; normal softened) | Rob Tuytel | CC0 | https://polyhaven.com/a/cobblestone_floor_08
+Surfaces/cobble_snow/cobble_snow_normal.png | Poly Haven 'cobblestone_floor_08' + procedural snow fill (Python) (color-graded; normal softened) | Rob Tuytel | CC0 | https://polyhaven.com/a/cobblestone_floor_08
+Surfaces/cobble_snow_painted/cobble_snow_painted_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height; derived snow fill) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/cobble_snow_painted/cobble_snow_painted_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height; derived snow fill) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/cobble_clean/cobble_clean_albedo.jpg | Poly Haven 'cobblestone_floor_08' (color-graded; normal softened) | Rob Tuytel | CC0 | https://polyhaven.com/a/cobblestone_floor_08
+Surfaces/cobble_clean/cobble_clean_normal.png | Poly Haven 'cobblestone_floor_08' (color-graded; normal softened) | Rob Tuytel | CC0 | https://polyhaven.com/a/cobblestone_floor_08
+Surfaces/cobble_painted/cobble_painted_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/cobble_painted/cobble_painted_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/paving_square/paving_square_albedo.jpg | ambientCG 'PavingStones070' (color-graded; normal softened) | ambientCG (Lennart Demes) | CC0 | https://ambientcg.com/a/PavingStones070
+Surfaces/paving_square/paving_square_normal.png | ambientCG 'PavingStones070' (color-graded; normal softened) | ambientCG (Lennart Demes) | CC0 | https://ambientcg.com/a/PavingStones070
+Surfaces/snow/snow_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/snow/snow_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/snow_trampled/snow_trampled_albedo.jpg | Poly Haven 'snow_01' (color-graded; normal softened) | Rob Tuytel | CC0 | https://polyhaven.com/a/snow_01
+Surfaces/snow_trampled/snow_trampled_normal.png | Poly Haven 'snow_01' (color-graded; normal softened) | Rob Tuytel | CC0 | https://polyhaven.com/a/snow_01
+Surfaces/ice/ice_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/ice/ice_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/brick_red/brick_red_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/brick_red/brick_red_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/brick_red_photo/brick_red_photo_albedo.jpg | Poly Haven 'red_brick' (color-graded; normal softened) | Rob Tuytel | CC0 | https://polyhaven.com/a/red_brick
+Surfaces/brick_red_photo/brick_red_photo_normal.png | Poly Haven 'red_brick' (color-graded; normal softened) | Rob Tuytel | CC0 | https://polyhaven.com/a/red_brick
+Surfaces/brick_dark/brick_dark_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/brick_dark/brick_dark_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/stone_dark/stone_dark_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/stone_dark/stone_dark_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/stone_dark_photo/stone_dark_photo_albedo.jpg | Poly Haven 'rock_wall_16' (color-graded; normal softened) | Amal Kumar | CC0 | https://polyhaven.com/a/rock_wall_16
+Surfaces/stone_dark_photo/stone_dark_photo_normal.png | Poly Haven 'rock_wall_16' (color-graded; normal softened) | Amal Kumar | CC0 | https://polyhaven.com/a/rock_wall_16
+Surfaces/stone_ashlar/stone_ashlar_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/stone_ashlar/stone_ashlar_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/plaster/plaster_albedo.jpg | Poly Haven 'painted_plaster_wall' (color-graded; normal softened) | Amal Kumar | CC0 | https://polyhaven.com/a/painted_plaster_wall
+Surfaces/plaster/plaster_normal.png | Poly Haven 'painted_plaster_wall' (color-graded; normal softened) | Amal Kumar | CC0 | https://polyhaven.com/a/painted_plaster_wall
+Surfaces/roof_slate/roof_slate_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/roof_slate/roof_slate_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/roof_slate_snow/roof_slate_snow_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/roof_slate_snow/roof_slate_snow_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/roof_slate_photo/roof_slate_photo_albedo.jpg | Poly Haven 'roof_slates_03' (color-graded; normal softened) | Rob Tuytel | CC0 | https://polyhaven.com/a/roof_slates_03
+Surfaces/roof_slate_photo/roof_slate_photo_normal.png | Poly Haven 'roof_slates_03' (color-graded; normal softened) | Rob Tuytel | CC0 | https://polyhaven.com/a/roof_slates_03
+Surfaces/wood_planks/wood_planks_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wood_planks/wood_planks_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wood_dark/wood_dark_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wood_dark/wood_dark_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/crate_wood/crate_wood_albedo.jpg | Poly Haven 'planks_brown_10' (color-graded; normal softened) | Rob Tuytel | CC0 | https://polyhaven.com/a/planks_brown_10
+Surfaces/crate_wood/crate_wood_normal.png | Poly Haven 'planks_brown_10' (color-graded; normal softened) | Rob Tuytel | CC0 | https://polyhaven.com/a/planks_brown_10
+Surfaces/crate_face/crate_face_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/crate_face/crate_face_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/iron/iron_albedo.jpg | ambientCG 'Metal046B' (color-graded; normal softened) | ambientCG (Lennart Demes) | CC0 | https://ambientcg.com/a/Metal046B
+Surfaces/iron/iron_normal.png | ambientCG 'Metal046B' (color-graded; normal softened) | ambientCG (Lennart Demes) | CC0 | https://ambientcg.com/a/Metal046B
+Surfaces/iron_plate/iron_plate_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/iron_plate/iron_plate_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/awning_red_white/awning_red_white_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/awning_red_white/awning_red_white_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/awning_green_cream/awning_green_cream_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/awning_green_cream/awning_green_cream_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wrap_red_snowflakes/wrap_red_snowflakes_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wrap_red_snowflakes/wrap_red_snowflakes_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wrap_green_tartan/wrap_green_tartan_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wrap_green_tartan/wrap_green_tartan_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wrap_candy_stripes/wrap_candy_stripes_albedo.jpg | procedural (Python/NumPy, this project) | self-made | self-generated (project-owned) | -
+Surfaces/wrap_candy_stripes/wrap_candy_stripes_normal.png | procedural (Python/NumPy, this project) | self-made | self-generated (project-owned) | -
+Surfaces/wrap_nordic_reindeer/wrap_nordic_reindeer_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wrap_nordic_reindeer/wrap_nordic_reindeer_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wrap_navy_stars/wrap_navy_stars_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wrap_navy_stars/wrap_navy_stars_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wrap_kraft_holly/wrap_kraft_holly_albedo.jpg | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Surfaces/wrap_kraft_holly/wrap_kraft_holly_normal.png | generated, Higgsfield z-image/turbo (seam-fixed min-cut, normal from albedo height) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/awning_scallop_red.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/banner_snowflake_a.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/banner_snowflake_b.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/banner_snowflake_c.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/banner_star.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/banner_team_blue.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/banner_team_red.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/banner_tower.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/bunting_flags.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/clock_face_day.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/clock_face_lit.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/clock_face_ornate.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/decal_ice_patch.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/decal_snow_patch.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/door_double_tavern.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/door_wreath_green.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/door_wreath_oak.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/door_wreath_red.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/emblem_blue.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/emblem_gold.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/emblem_red.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/garland_berries.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/garland_lights.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/garland_pine.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/neon_gift.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/neon_happy_new_year.png | generated, Higgsfield Seedream 5.0 Pro (bytedance/seedream/v5.0/pro/text-to-image) (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/neon_karaganda.png | generated, Higgsfield Seedream 5.0 Pro (bytedance/seedream/v5.0/pro/text-to-image) (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/neon_karaganda_script.png | generated, Higgsfield Seedream 5.0 Pro (bytedance/seedream/v5.0/pro/text-to-image) (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/neon_reindeer.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/neon_snowflake.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/neon_star.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/neon_tree.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/poster_ded_moroz.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/poster_miner.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/poster_miner_karaganda.png | generated, Higgsfield Seedream 5.0 Pro (bytedance/seedream/v5.0/pro/text-to-image) (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/poster_mouse_king.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/poster_nutcracker.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/poster_skating.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/poster_snowman.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/shopwin_bakery.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/shopwin_gifts.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/shopwin_ornaments.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/shopwin_sweets.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/shopwin_toys.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/sign_arrows.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/sign_bakery.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/sign_coffee.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/sign_hot_chocolate.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/sign_market_board.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/sign_toyshop.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/skyline_a.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/skyline_b.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/stained_glass_rose.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/win_arched.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/win_attic_round.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/win_cat.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/win_curtains.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/win_dark.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/win_family.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/win_fireplace.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/win_tree.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai
+Decals/wreath.png | generated, Higgsfield z-image/turbo (background keyed / cropped in Python) | generated (Higgsfield) | self-generated (project-owned) | https://higgsfield.ai

@@ -1,9 +1,28 @@
 __DOMAIN__ {
-	root * /srv/christmas/web
 	encode gzip
-	file_server
+	handle_path /status/* {
+		root * /srv/christmas/status
+		header Cache-Control "no-store"
+		file_server
+	}
+	handle {
+		root * /srv/christmas/web
+		file_server
+	}
 }
 
-__DOMAIN__:7778 {
-	reverse_proxy 127.0.0.1:7777
+__DOMAIN__:7781 {
+	reverse_proxy 127.0.0.1:7771
+}
+
+__DOMAIN__:7782 {
+	reverse_proxy 127.0.0.1:7772
+}
+
+__DOMAIN__:7783 {
+	reverse_proxy 127.0.0.1:7773
+}
+
+__DOMAIN__:7784 {
+	reverse_proxy 127.0.0.1:7774
 }
