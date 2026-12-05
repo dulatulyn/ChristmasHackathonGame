@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Christmas.Core;
 using Christmas.GameMode;
 using UnityEditor;
 using UnityEngine;
@@ -31,8 +32,14 @@ namespace Christmas.EditorTools
         {
             var existing = root.transform.Find("IceRinks");
             if (existing != null) Object.DestroyImmediate(existing.gameObject);
+            var oldFences = root.transform.Find("IceFences");
+            if (oldFences != null) Object.DestroyImmediate(oldFences.gameObject);
             var group = new GameObject("IceRinks").transform;
             group.SetParent(root.transform, false);
+            var fences = new GameObject("IceFences").transform;
+            fences.SetParent(root.transform, false);
+            var plankMaterial = TexturedMaterial("FenceWood", "Assets/_Game/Art/Textures/Surfaces/wood_planks/wood_planks", new Color(0.95f, 0.85f, 0.72f), 0.15f);
+            var postMaterial = TexturedMaterial("FencePost", "Assets/_Game/Art/Textures/Surfaces/wood_dark/wood_dark", new Color(0.85f, 0.75f, 0.65f), 0.1f);
 
             GameDataGenerator.EnsureFolder(MeshFolder);
             GameDataGenerator.EnsureFolder(MaterialFolder);
@@ -64,10 +71,95 @@ namespace Christmas.EditorTools
                 var edgeRenderer = edge.AddComponent<MeshRenderer>();
                 edgeRenderer.sharedMaterial = rimMaterial;
                 edgeRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                BuildFence(fences, zone.transform.position, zone.team, plankMaterial, postMaterial, rimMaterial);
                 built++;
             }
             AssetDatabase.SaveAssets();
             return $"IceRinkBuilder: {built} rinks";
+        }
+
+        const int FenceSegments = 60;
+        const float FenceHeight = 1.05f;
+        const float GapHalfWidth = 1.7f;
+
+        static void BuildFence(Transform parent, Vector3 center, Team team, Material plank, Material post, Material snow)
+        {
+            var root = new GameObject($"Fence_{team}").transform;
+            root.SetParent(parent, false);
+            root.position = new Vector3(center.x, 0f, center.z);
+            float rx = OuterX + 0.45f;
+            float rz = OuterZ + 0.45f;
+            float gapAngle = GapHalfWidth / ((rx + rz) * 0.5f);
+            float[] gaps = { 0f, Mathf.PI * 0.5f, Mathf.PI, Mathf.PI * 1.5f };
+
+            bool InGap(float angle)
+            {
+                foreach (float gap in gaps)
+                {
+                    float delta = Mathf.Abs(Mathf.DeltaAngle(angle * Mathf.Rad2Deg, gap * Mathf.Rad2Deg)) * Mathf.Deg2Rad;
+                    if (delta < gapAngle) return true;
+                }
+                return false;
+            }
+
+            Vector3 Point(float angle) => new(Mathf.Cos(angle) * rx, 0f, Mathf.Sin(angle) * rz);
+
+            for (int i = 0; i < FenceSegments; i++)
+            {
+                float a0 = i / (float)FenceSegments * Mathf.PI * 2f;
+                float a1 = (i + 1) / (float)FenceSegments * Mathf.PI * 2f;
+                if (InGap((a0 + a1) * 0.5f)) continue;
+                Vector3 p0 = Point(a0);
+                Vector3 p1 = Point(a1);
+                Vector3 along = p1 - p0;
+                float length = along.magnitude;
+                var segment = new GameObject($"FenceSegment{i}");
+                segment.transform.SetParent(root, false);
+                segment.transform.localPosition = (p0 + p1) * 0.5f;
+                segment.transform.localRotation = Quaternion.LookRotation(along.normalized, Vector3.up);
+                var box = segment.AddComponent<BoxCollider>();
+                box.center = new Vector3(0f, FenceHeight * 0.5f, 0f);
+                box.size = new Vector3(0.22f, FenceHeight, length);
+
+                Piece(segment.transform, new Vector3(0f, 0.4f, 0f), new Vector3(0.06f, 0.17f, length + 0.03f), plank);
+                Piece(segment.transform, new Vector3(0f, 0.8f, 0f), new Vector3(0.06f, 0.17f, length + 0.03f), plank);
+                Piece(segment.transform, new Vector3(0f, FenceHeight * 0.5f, -length * 0.5f), new Vector3(0.15f, FenceHeight, 0.15f), post);
+                Piece(segment.transform, new Vector3(0f, FenceHeight + 0.035f, -length * 0.5f), new Vector3(0.2f, 0.07f, 0.2f), snow);
+                bool endsAtGap = InGap(a1 + Mathf.PI * 2f / FenceSegments * 0.5f);
+                if (endsAtGap)
+                {
+                    Piece(segment.transform, new Vector3(0f, FenceHeight * 0.5f, length * 0.5f), new Vector3(0.15f, FenceHeight, 0.15f), post);
+                    Piece(segment.transform, new Vector3(0f, FenceHeight + 0.035f, length * 0.5f), new Vector3(0.2f, 0.07f, 0.2f), snow);
+                }
+            }
+        }
+
+        static void Piece(Transform parent, Vector3 position, Vector3 scale, Material material)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localScale = scale;
+            var renderer = go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        static Material TexturedMaterial(string name, string texturePrefix, Color tint, float smoothness)
+        {
+            var material = LitMaterial(name, tint, smoothness, 0f);
+            var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePrefix + "_albedo.jpg");
+            var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePrefix + "_normal.png");
+            if (albedo != null) material.SetTexture("_BaseMap", albedo);
+            if (normal != null)
+            {
+                material.SetTexture("_BumpMap", normal);
+                material.EnableKeyword("_NORMALMAP");
+            }
+            material.SetTextureScale("_BaseMap", new Vector2(0.5f, 0.5f));
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         static Mesh Ring(float inner, float outerX, float outerZ, float height, float rimInnerShrink)

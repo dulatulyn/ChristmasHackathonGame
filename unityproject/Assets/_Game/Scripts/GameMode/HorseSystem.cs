@@ -117,7 +117,7 @@ namespace Christmas.GameMode
                     lastPosition = match.HorsePosition.Value;
                     model.position = lastPosition;
                     GameAudio.Play(Sfx.HorseSpawn, lastPosition, 0.8f, 60f);
-                    if (HeroAvatar.Local != null) Subtitles.Show("★", UiText.Get("horse_spawned"), 3f, UiKit.Gold);
+                    if (HeroAvatar.Local != null) Subtitles.Show("", UiText.Get("horse_spawned"), 3f, UiKit.Gold);
                 }
                 else
                 {

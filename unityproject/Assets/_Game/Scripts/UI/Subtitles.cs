@@ -63,7 +63,7 @@ namespace Christmas.UI
             current = entry;
             current.Until = Time.time + entry.Until;
             string hex = ColorUtility.ToHtmlStringRGB(Color.Lerp(entry.Color, Color.white, 0.35f));
-            label.text = $"<color=#{hex}><b>{entry.Speaker}:</b></color> {entry.Text}";
+            label.text = string.IsNullOrEmpty(entry.Speaker) ? $"<color=#{hex}><b>{entry.Text}</b></color>" : $"<color=#{hex}><b>{entry.Speaker}:</b></color> {entry.Text}";
         }
 
         void Update()
