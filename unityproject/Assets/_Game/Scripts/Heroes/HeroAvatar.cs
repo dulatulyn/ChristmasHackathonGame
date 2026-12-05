@@ -75,7 +75,7 @@ namespace Christmas.Heroes
             if (IsLocalHuman)
             {
                 Local = this;
-                if (ThirdPersonCamera.Instance != null) ThirdPersonCamera.Instance.SnapBehind(transform);
+                if (ThirdPersonCamera.Instance != null && IsServer) ThirdPersonCamera.Instance.SnapBehind(transform);
                 LocalChanged?.Invoke(this);
             }
         }
@@ -90,6 +90,11 @@ namespace Christmas.Heroes
             if (ThirdPersonCamera.Instance != null) ThirdPersonCamera.Instance.Target = null;
             LocalChanged?.Invoke(null);
         }
+
+        public bool IsEnemyOf(HeroAvatar other) =>
+            other != null && other != this && (GameMode.MatchManager.IsDeathmatch || other.Team.Value != Team.Value);
+
+        public bool IsAllyOf(HeroAvatar other) => other != null && !IsEnemyOf(other);
 
         public bool TryGetSession(out PlayerSession session)
         {

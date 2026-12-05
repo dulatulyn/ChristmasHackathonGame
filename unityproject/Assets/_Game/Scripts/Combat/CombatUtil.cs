@@ -93,7 +93,7 @@ namespace Christmas.Combat
             {
                 var target = AvatarFrom(Overlaps[i]);
                 if (target == null || !Processed.Add(target) || !target.Health.IsAlive) continue;
-                if (healer != null && target.Team.Value != healer.Team.Value) continue;
+                if (healer != null && healer.IsEnemyOf(target)) continue;
                 target.Health.ServerHeal(amount, healer);
             }
         }

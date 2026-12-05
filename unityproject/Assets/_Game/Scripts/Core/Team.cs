@@ -21,11 +21,15 @@ namespace Christmas.Core
             _ => Color.gray,
         };
 
+        static readonly LocalizedText RedName = new("Мышиное королевство", "Тышқан патшалығы", "Mouse Kingdom");
+        static readonly LocalizedText BlueName = new("Гвардия Щелкунчика", "Жаңғақшақ гвардиясы", "Nutcracker Guard");
+        static readonly LocalizedText NoneName = new("Без команды", "Командасыз", "No team");
+
         public static string DisplayName(this Team team) => team switch
         {
-            Team.Red => "Красные",
-            Team.Blue => "Синие",
-            _ => "Без команды",
+            Team.Red => RedName.ToString(),
+            Team.Blue => BlueName.ToString(),
+            _ => NoneName.ToString(),
         };
 
         public static Team Opponent(this Team team) => team switch

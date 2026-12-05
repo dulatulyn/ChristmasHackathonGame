@@ -14,10 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Christmas.GameMode.GameRules
   playersPerTeam: 3
   roundsToWin: 2
-  roundDuration: 300
+  roundDuration: 180
   preRoundCountdown: 5
   postRoundDelay: 6
-  overtimeDuration: 60
+  overtimeDuration: 30
+  deathmatchDuration: 300
+  deathmatchKillTarget: 20
   giftsOnMap: 15
   canStealFromEnemyZone: 1
   stealTime: 1.5

@@ -54,6 +54,135 @@ namespace Christmas.EditorTools
             Debug.Log(sb.ToString());
         }
 
+        [MenuItem("Christmas/Data/Apply Balance Patch 3")]
+        public static void ApplyPatch3()
+        {
+            var rules = AssetDatabase.LoadAssetAtPath<GameRules>(RulesPath);
+            if (rules != null)
+            {
+                rules.roundDuration = 180f;
+                rules.overtimeDuration = 30f;
+                rules.roundsToWin = 2;
+                rules.deathmatchDuration = 300f;
+                rules.deathmatchKillTarget = 20;
+                EditorUtility.SetDirty(rules);
+            }
+
+            foreach (HeroId id in Enum.GetValues(typeof(HeroId)))
+            {
+                var hero = AssetDatabase.LoadAssetAtPath<HeroDefinition>($"{HeroFolder}/Hero_{id}.asset");
+                if (hero == null) continue;
+                if (id != HeroId.SnowMaiden && hero.primary.fireMode != FireMode.Hitscan) hero.primary.projectileSpeed = Mathf.Round(hero.primary.projectileSpeed * 1.15f);
+                foreach (var ability in new[] { hero.ability1, hero.ability2, hero.ultimate })
+                {
+                    if (ability.speed > 12f) ability.speed = Mathf.Round(ability.speed * 1.1f);
+                }
+                Patch3[id](hero);
+                EditorUtility.SetDirty(hero);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("Balance patch 3 applied");
+        }
+
+        static void Kk(ref LocalizedText text, string kk) => text.kk = kk;
+
+        static readonly System.Collections.Generic.Dictionary<HeroId, Action<HeroDefinition>> Patch3 = new()
+        {
+            [HeroId.Nutcracker] = h =>
+            {
+                Kk(ref h.displayName, "Жаңғақшақ");
+                Kk(ref h.tagline, "Тісінде артиллериясы бар ағаш солдат");
+                Kk(ref h.primary.name, "Жаңғақ зеңбірегі");
+                Kk(ref h.ability1.name, "Шақ ету");
+                Kk(ref h.ability1.description, "Иегін шақ еткізіп, алдындағы аймақты соғады");
+                Kk(ref h.ability2.name, "Миномёт");
+                Kk(ref h.ability2.description, "Құлаған жерінде аймаққа зақым келтіретін снаряд");
+                Kk(ref h.ultimate.name, "Жаңғақ нөсері");
+                Kk(ref h.ultimate.description, "Аузынан жаңғақтарды тоқтаусыз атады");
+            },
+            [HeroId.MouseKing] = h =>
+            {
+                Kk(ref h.displayName, "Тышқан патша");
+                Kk(ref h.tagline, "Тістейді, өзін емдейді және әскерін шақырады");
+                Kk(ref h.primary.name, "Ірімшік бытырасы");
+                Kk(ref h.ability1.name, "Патша тістеуі");
+                Kk(ref h.ability1.description, "Алға секіріп тістейді, зақымның бір бөлігі оны емдейді");
+                Kk(ref h.ability2.name, "Үлкен қар кесегі");
+                Kk(ref h.ability2.description, "Жауларды кері лақтыратын алып қар кесегін лақтырады");
+                Kk(ref h.ultimate.name, "Тышқан ордасы");
+                Kk(ref h.ultimate.description, "Тышқандар алға жүгіріп, жауларды тістеп улайды. У бірден өлтіруі мүмкін");
+                h.maxHealth = 350f;
+                h.moveSpeed = 4.6f;
+                h.primary.damage = 9f;
+                h.primary.shotsPerSecond = 1.6f;
+                h.primary.range = 18f;
+                h.primary.spreadDegrees = 5f;
+                h.ability1.damage = 70f;
+                h.ability1.lifesteal = 0.6f;
+                h.ability1.cooldown = 4.5f;
+                h.ability2.damage = 85f;
+                h.ultimate.count = 16;
+                h.ultimate.damage = 20f;
+            },
+            [HeroId.SnowMaiden] = h =>
+            {
+                Kk(ref h.displayName, "Ақшақар");
+                Kk(ref h.tagline, "Арқанмен ұшып, алыстан көздейді");
+                Kk(ref h.primary.name, "Мұз инелері");
+                Kk(ref h.ability1.name, "Қар гранатасы");
+                Kk(ref h.ability1.description, "Аймаққа зақым келтіріп, жауларды баяулататын граната");
+                Kk(ref h.ability2.name, "Арқан");
+                Kk(ref h.ability2.description, "Арқанды іліп, сол нүктеге тартылады");
+                h.ultimate.description = new LocalizedText("Снайперская винтовка на четыре выстрела по 150 урона. ПКМ — прицел", "Әр оғы 150 зақым беретін төрт оқты снайпер мылтығы. Тінтуірдің оң жағы — көздеу", "A four-shot sniper rifle, 150 damage per shot. Hold RMB to scope");
+                Kk(ref h.ultimate.name, "Аязды снайпер");
+                h.primary.projectileSpeed = 32f;
+                h.ultimate.damage = 150f;
+            },
+            [HeroId.DedMoroz] = h =>
+            {
+                Kk(ref h.displayName, "Аяз Ата");
+                Kk(ref h.tagline, "Қатырады, қапшығынан бомба лақтырады және одақтастарын шанамен сырғанатады");
+                Kk(ref h.primary.name, "Аяз таяғы");
+                Kk(ref h.ability1.name, "Мұз толқыны");
+                Kk(ref h.ability1.description, "Алға мұз толқыны: зақым және баяулату");
+                Kk(ref h.ability2.name, "Қар бомбасы");
+                Kk(ref h.ability2.description, "Қапшығынан бомба алып, иіле лақтырады");
+                Kk(ref h.ultimate.name, "Шана");
+                Kk(ref h.ultimate.description, "Шанаға мініп жауларды қағады, одақтасы да міне алады");
+            },
+            [HeroId.ChristmasTree] = h =>
+            {
+                Kk(ref h.displayName, "Шырша");
+                h.tagline = new LocalizedText("Лечит шишками и притягивает врагов гирляндой", "Бүршіктермен емдейді және жауларды гирляндамен тартады", "Heals with pinecones and hooks enemies with a garland");
+                Kk(ref h.primary.name, "Қылқандар");
+                Kk(ref h.ability1.name, "Емші бүршіктер");
+                Kk(ref h.ability1.description, "Айналасында емдеу аймағы бар бүршіктерді лақтырады");
+                h.ability2.name = new LocalizedText("Гирлянда-крюк", "Гирлянда-ілмек", "Garland Hook");
+                h.ability2.description = new LocalizedText("Бросает гирлянду и притягивает задетого врага к себе", "Гирлянданы лақтырып, тиген жауды өзіне тартады", "Throws a garland and pulls the enemy it hits to her");
+                h.ability2.cooldown = 8f;
+                h.ability2.damage = 25f;
+                h.ability2.range = 20f;
+                h.ability2.speed = 42f;
+                h.ability2.radius = 0.7f;
+                h.ability2.status = StatusEffect.Stun;
+                h.ability2.statusDuration = 0.5f;
+                Kk(ref h.ultimate.name, "Жұлдыз лазері");
+                Kk(ref h.ultimate.description, "Төбедегі жұлдыз доғамен лазер атады");
+            },
+            [HeroId.Snowman] = h =>
+            {
+                Kk(ref h.displayName, "Аққала");
+                Kk(ref h.tagline, "Жарылады, еріп ағады және алып қар кесегіне айналады");
+                Kk(ref h.primary.name, "Қар атқыш");
+                Kk(ref h.ability1.name, "Қар жарылысы");
+                Kk(ref h.ability1.description, "Астында жарылып, қарап тұрған жағына ұшады");
+                Kk(ref h.ability2.name, "Қар үйіндісі");
+                Kk(ref h.ability2.description, "Еденге еріп жайылып, тез жылжиды");
+                Kk(ref h.ultimate.name, "Алып қар кесегі");
+                Kk(ref h.ultimate.description, "Алып қар кесегіне айналып, жауларды басып домалайды");
+            },
+        };
+
         static HeroDefinition GetOrCreateHero(HeroId id)
         {
             string path = $"{HeroFolder}/Hero_{id}.asset";

@@ -14,6 +14,7 @@ namespace Christmas.Net
         public static event Action<PlayerSession> Added;
         public static event Action<PlayerSession> Removed;
         public static event Action<PlayerSession> HeroRequested;
+        public event Action<HeroId> HeroRejected;
 
         public readonly NetworkVariable<FixedString32Bytes> Nickname = new();
         public readonly NetworkVariable<Team> Team = new();
@@ -83,10 +84,29 @@ namespace Christmas.Net
         [Rpc(SendTo.Server)]
         public void RequestHeroRpc(HeroId hero)
         {
+            if (!IsHeroAllowed(hero, Team.Value))
+            {
+                HeroRejectedRpc(hero);
+                return;
+            }
+            var holder = HolderOf(hero, Team.Value, this);
+            if (holder != null)
+            {
+                if (!holder.IsBot.Value)
+                {
+                    HeroRejectedRpc(hero);
+                    return;
+                }
+                Hero.Value = hero;
+                holder.ServerReassignBotHero();
+            }
             Hero.Value = hero;
             HasHero.Value = true;
             HeroRequested?.Invoke(this);
         }
+
+        [Rpc(SendTo.Owner)]
+        void HeroRejectedRpc(HeroId hero) => HeroRejected?.Invoke(hero);
 
         [Rpc(SendTo.Server)]
         public void RequestTeamRpc(Team team)
@@ -94,7 +114,53 @@ namespace Christmas.Net
             if (team == Team.Value || team == Core.Team.None) return;
             if (CountTeam(team, this) >= CountTeam(Team.Value, this) + 1) return;
             Team.Value = team;
-            if (HasHero.Value) HeroRequested?.Invoke(this);
+            if (!HasHero.Value) return;
+            var holder = HolderOf(Hero.Value, team, this);
+            if (IsHeroAllowed(Hero.Value, team) && (holder == null || holder.IsBot.Value))
+            {
+                if (holder != null) holder.ServerReassignBotHero();
+                HeroRequested?.Invoke(this);
+                return;
+            }
+            HasHero.Value = false;
+            if (GameMode.AvatarSpawner.Instance != null) GameMode.AvatarSpawner.Instance.Despawn(this);
+        }
+
+        public void ServerReassignBotHero()
+        {
+            if (!IsServer || !IsBot.Value) return;
+            if (!TryPickFreeHero(Team.Value, this, out var hero)) return;
+            Hero.Value = hero;
+            HeroRequested?.Invoke(this);
+        }
+
+        public static bool IsHeroAllowed(HeroId hero, Team team)
+        {
+            if (GameMode.MatchManager.IsDeathmatch) return true;
+            if (hero == HeroId.MouseKing && team == Core.Team.Blue) return false;
+            if (hero == HeroId.Nutcracker && team == Core.Team.Red) return false;
+            return true;
+        }
+
+        public static PlayerSession HolderOf(HeroId hero, Team team, PlayerSession except)
+        {
+            if (GameMode.MatchManager.IsDeathmatch) return null;
+            foreach (var session in All)
+            {
+                if (session != null && session != except && session.HasHero.Value && session.Team.Value == team && session.Hero.Value == hero) return session;
+            }
+            return null;
+        }
+
+        public static bool TryPickFreeHero(Team team, PlayerSession except, out HeroId hero)
+        {
+            var options = new List<HeroId>();
+            foreach (HeroId candidate in Enum.GetValues(typeof(HeroId)))
+            {
+                if (IsHeroAllowed(candidate, team) && HolderOf(candidate, team, except) == null) options.Add(candidate);
+            }
+            hero = options.Count > 0 ? options[UnityEngine.Random.Range(0, options.Count)] : HeroId.Snowman;
+            return options.Count > 0;
         }
 
         void OnAnyChanged<T>(T previous, T current) => Changed?.Invoke();

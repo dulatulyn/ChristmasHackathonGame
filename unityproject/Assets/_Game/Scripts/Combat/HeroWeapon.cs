@@ -120,6 +120,7 @@ namespace Christmas.Combat
             var stats = Stats;
             if (stats == null || !CanAct()) return;
             if ((origin - avatar.AimOrigin.position).sqrMagnitude > MaxOriginError * MaxOriginError) origin = avatar.AimOrigin.position;
+            avatar.Health.MarkCombat();
             ServerShoot(stats, origin, direction.normalized, seed);
             FiredFxRpc();
             if (avatar.Abilities.State.Value == HeroState.Sniper) avatar.Abilities.ServerConsumeCharge();

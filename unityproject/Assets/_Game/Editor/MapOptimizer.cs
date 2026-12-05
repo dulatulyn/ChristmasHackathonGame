@@ -28,8 +28,50 @@ namespace Christmas.EditorTools
             Debug.Log(report);
         }
 
+        static int FixKitTransforms(GameObject root)
+        {
+            int repaired = 0;
+            var cache = new Dictionary<Mesh, Matrix4x4?>();
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = filter.sharedMesh;
+                if (mesh == null) continue;
+                if (!cache.TryGetValue(mesh, out var fix))
+                {
+                    fix = KitFix(mesh);
+                    cache[mesh] = fix;
+                }
+                if (fix == null) continue;
+                var renderer = filter.GetComponent<MeshRenderer>();
+                if (renderer == null) continue;
+                var size = renderer.bounds.size;
+                if (Mathf.Max(size.x, Mathf.Max(size.y, size.z)) > 0.15f) continue;
+                var t = filter.transform;
+                var matrix = Matrix4x4.TRS(t.localPosition, t.localRotation, t.localScale) * fix.Value;
+                t.localPosition = matrix.GetColumn(3);
+                t.localRotation = Quaternion.LookRotation(matrix.GetColumn(2), matrix.GetColumn(1));
+                t.localScale = new Vector3(matrix.GetColumn(0).magnitude, matrix.GetColumn(1).magnitude, matrix.GetColumn(2).magnitude);
+                repaired++;
+            }
+            return repaired;
+        }
+
+        static Matrix4x4? KitFix(Mesh mesh)
+        {
+            string path = AssetDatabase.GetAssetPath(mesh);
+            if (!path.StartsWith("Assets/ThirdParty/") || !path.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase)) return null;
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (asset == null) return null;
+            var t = asset.transform;
+            var filter = asset.GetComponent<MeshFilter>();
+            if (filter == null || filter.sharedMesh != mesh) return null;
+            if ((t.localScale - Vector3.one).sqrMagnitude < 0.0001f && Quaternion.Angle(t.localRotation, Quaternion.identity) < 0.01f) return null;
+            return Matrix4x4.TRS(Vector3.zero, t.localRotation, t.localScale);
+        }
+
         public static string Apply(GameObject root)
         {
+            int kitRepaired = FixKitTransforms(root);
             var tiny = LowSphere("LowSphere20", 0);
             var low = LowSphere("LowSphere80", 1);
             int detailLayer = LayerMask.NameToLayer("Detail");
@@ -62,11 +104,19 @@ namespace Christmas.EditorTools
                     if (renderer.shadowCastingMode != ShadowCastingMode.Off) shadowless++;
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
                 }
+                else if (kitRepaired > 0 && renderer.shadowCastingMode == ShadowCastingMode.Off && size >= 6f)
+                {
+                    renderer.shadowCastingMode = ShadowCastingMode.On;
+                }
                 bool keepVisible = emissive && size >= EmissiveKeepSize;
                 if (size < DetailSize && !keepVisible && detailLayer >= 0)
                 {
                     renderer.gameObject.layer = detailLayer;
                     detail++;
+                }
+                else if (detailLayer >= 0 && renderer.gameObject.layer == detailLayer && size >= DetailSize)
+                {
+                    renderer.gameObject.layer = 0;
                 }
 
                 var flags = StaticEditorFlags.OccludeeStatic;
@@ -82,9 +132,68 @@ namespace Christmas.EditorTools
                 light.renderMode = LightRenderMode.Auto;
             }
 
+            int hidden = RemoveHiddenColliders(root);
             var report = new StringBuilder();
-            report.Append($"MapOptimizer: spheres swapped {swapped}, detail layer {detail}, shadows off {shadowless}, static {statics}, triangles {trisBefore} -> {trisAfter}");
+            report.Append($"MapOptimizer: kit pieces repaired {kitRepaired}, hidden colliders removed {hidden}, spheres swapped {swapped}, detail layer {detail}, shadows off {shadowless}, static {statics}, triangles {trisBefore} -> {trisAfter}");
             return report.ToString();
+        }
+
+        static int RemoveHiddenColliders(GameObject root)
+        {
+            var visible = new List<Bounds>();
+            foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var size = renderer.bounds.size;
+                if (size.x > 40f || size.z > 40f) continue;
+                visible.Add(renderer.bounds);
+            }
+
+            int removed = 0;
+            foreach (var collider in root.GetComponentsInChildren<Collider>(true))
+            {
+                if (collider.isTrigger || collider.name.StartsWith("Bound") || IsGameplay(collider.transform, root.transform)) continue;
+                if (collider.GetComponentInChildren<Renderer>(true) != null) continue;
+                var b = WorldBounds(collider);
+                float volume = Mathf.Max(0.0001f, b.size.x * b.size.y * b.size.z);
+                bool any = false;
+                var union = new Bounds(b.center, Vector3.zero);
+                foreach (var rb in visible)
+                {
+                    if (!rb.Intersects(b)) continue;
+                    var min = Vector3.Max(rb.min, b.min);
+                    var max = Vector3.Min(rb.max, b.max);
+                    var d = max - min;
+                    if (d.x <= 0f || d.y <= 0f || d.z <= 0f) continue;
+                    if (!any) union = new Bounds((min + max) * 0.5f, d);
+                    else
+                    {
+                        union.Encapsulate(min);
+                        union.Encapsulate(max);
+                    }
+                    any = true;
+                }
+                float covered = any ? union.size.x * union.size.y * union.size.z / volume : 0f;
+                if (covered >= 0.3f) continue;
+                var go = collider.gameObject;
+                if (go.GetComponents<Component>().Length <= 2 && go.transform.childCount == 0) Object.DestroyImmediate(go);
+                else Object.DestroyImmediate(collider);
+                removed++;
+            }
+            return removed;
+        }
+
+        static Bounds WorldBounds(Collider collider)
+        {
+            if (collider is not BoxCollider box) return collider.bounds;
+            var t = box.transform;
+            var half = box.size * 0.5f;
+            var result = new Bounds(t.TransformPoint(box.center), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = box.center + new Vector3((i & 1) == 0 ? -half.x : half.x, (i & 2) == 0 ? -half.y : half.y, (i & 4) == 0 ? -half.z : half.z);
+                result.Encapsulate(t.TransformPoint(corner));
+            }
+            return result;
         }
 
         static bool IsGameplay(Transform transform, Transform root)

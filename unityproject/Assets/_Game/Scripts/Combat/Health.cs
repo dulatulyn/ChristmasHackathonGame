@@ -15,9 +15,15 @@ namespace Christmas.Combat
         public readonly NetworkVariable<bool> IsDead = new();
         public readonly NetworkVariable<double> RespawnAt = new();
 
+        const float RegenDelay = 3f;
+        const float RegenPerSecond = 5f;
+        const float RegenTick = 0.5f;
+
         HeroAvatar avatar;
         CharacterController controller;
         Renderer[] renderers;
+        float lastCombatTime;
+        float regenTimer;
 
         public event Action<float> Damaged;
         public event Action<bool> DeadChanged;
@@ -27,6 +33,23 @@ namespace Christmas.Combat
         public float Max => avatar.Definition != null ? avatar.Definition.maxHealth : 100f;
         public float Fraction => Max > 0f ? Mathf.Clamp01(Current.Value / Max) : 0f;
         public bool IsAlive => !IsDead.Value;
+        public bool Regenerating => IsAlive && Current.Value < Max - 0.01f && Time.time - lastCombatTime >= RegenDelay;
+
+        public void MarkCombat() => lastCombatTime = Time.time;
+
+        void Update()
+        {
+            if (!IsServer || !IsSpawned || IsDead.Value) return;
+            if (Time.time - lastCombatTime < RegenDelay || Current.Value >= Max)
+            {
+                regenTimer = 0f;
+                return;
+            }
+            regenTimer += Time.deltaTime;
+            if (regenTimer < RegenTick) return;
+            regenTimer -= RegenTick;
+            Current.Value = Mathf.Min(Max, Current.Value + RegenPerSecond * RegenTick);
+        }
 
         void Awake()
         {
@@ -52,10 +75,12 @@ namespace Christmas.Combat
             if (!IsServer || IsDead.Value || info.Amount <= 0f) return false;
             var attacker = info.Attacker;
             bool selfHit = attacker == avatar;
-            if (attacker != null && !selfHit && attacker.Team.Value == avatar.Team.Value) return false;
+            if (attacker != null && !selfHit && !attacker.IsEnemyOf(avatar)) return false;
 
             float amount = Mathf.Min(info.Amount, Current.Value);
             Current.Value -= amount;
+            MarkCombat();
+            if (attacker != null) attacker.Health.MarkCombat();
             if (!selfHit) LastAttacker = attacker;
 
             if (attacker != null && !selfHit && info.Lifesteal > 0f) attacker.Health.ServerHeal(amount * info.Lifesteal, null);
@@ -101,6 +126,7 @@ namespace Christmas.Combat
             LastAttacker = null;
             Current.Value = Max;
             IsDead.Value = false;
+            lastCombatTime = Time.time;
         }
 
         [Rpc(SendTo.ClientsAndHost)]

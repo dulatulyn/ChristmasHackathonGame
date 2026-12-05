@@ -119,7 +119,7 @@ namespace Christmas.Heroes
         void OwnerTick()
         {
             var cam = ThirdPersonCamera.Instance;
-            if (cam != null && avatar.IsLocalHuman) cam.FovOverride = State.Value == HeroState.Sniper ? 30f : 0f;
+            if (cam != null && avatar.IsLocalHuman) cam.FovOverride = State.Value == HeroState.Sniper && GameInput.AimHeld ? 20f : 0f;
 
             if (State.Value == HeroState.Laser) BeamTarget.Value = AimSolver.LocalAimPoint(avatar, Def.ultimate.range);
             if (!CanAct()) return;
@@ -173,6 +173,7 @@ namespace Christmas.Heroes
             }
 
             if ((origin - avatar.AimOrigin.position).sqrMagnitude > 9f) origin = avatar.AimOrigin.position;
+            avatar.Health.MarkCombat();
             ServerActivate(slot, origin, aimPoint);
             CastFxRpc(slot);
         }
@@ -250,7 +251,7 @@ namespace Christmas.Heroes
             float radius = Mathf.Max(1.2f, stats.radius);
             foreach (var other in HeroAvatar.All)
             {
-                if (other == avatar || other.Team.Value == avatar.Team.Value || !other.Health.IsAlive) continue;
+                if (!avatar.IsEnemyOf(other) || !other.Health.IsAlive) continue;
                 Vector3 offset = other.transform.position + Vector3.up - center;
                 if (offset.sqrMagnitude > radius * radius) continue;
                 if (contactHits.TryGetValue(other, out float last) && Time.time - last < ContactRehit) continue;

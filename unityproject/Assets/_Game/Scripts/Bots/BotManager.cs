@@ -70,10 +70,7 @@ namespace Christmas.Bots
             var prefab = manager.NetworkConfig.PlayerPrefab;
             if (prefab == null || AvatarSpawner.Instance == null) return;
 
-            var taken = PlayerSession.All.Where(s => s.Team.Value == team && s.HasHero.Value).Select(s => s.Hero.Value).ToHashSet();
-            var options = System.Enum.GetValues(typeof(HeroId)).Cast<HeroId>().Where(h => !taken.Contains(h)).ToList();
-            if (options.Count == 0) options = System.Enum.GetValues(typeof(HeroId)).Cast<HeroId>().ToList();
-            var hero = options[Random.Range(0, options.Count)];
+            PlayerSession.TryPickFreeHero(team, null, out var hero);
 
             string name = $"Бот {Names[Random.Range(0, Names.Length)]}";
             var go = Instantiate(prefab);

@@ -98,7 +98,7 @@ namespace Christmas.Heroes
                     Lob(stats, origin, aimPoint, ProjectileLook.Cone, PineBrown, 1.4f, (point, _) => StartCoroutine(HealZone(point, stats)));
                     break;
                 case (HeroId.ChristmasTree, AbilitySlot.Ability2):
-                    GarlandFlash(stats, origin, aimPoint);
+                    GarlandHook(stats, origin, aimPoint);
                     break;
                 case (HeroId.ChristmasTree, AbilitySlot.Ultimate):
                     BeamTarget.Value = aimPoint;
@@ -209,7 +209,7 @@ namespace Christmas.Heroes
 
             foreach (var other in HeroAvatar.All)
             {
-                if (other == avatar || other.Team.Value == avatar.Team.Value || !other.Health.IsAlive) continue;
+                if (!avatar.IsEnemyOf(other) || !other.Health.IsAlive) continue;
                 Vector3 offset = other.transform.position + Vector3.up - feet;
                 if (offset.magnitude > stats.range) continue;
                 if (Vector3.Angle(forward, Flat(offset)) > 35f) continue;
@@ -225,16 +225,39 @@ namespace Christmas.Heroes
                 avatar.Weapon.ImpactFxRpc(feet + forward * (stats.range * i / 4f) - Vector3.up * 0.5f, stats.radius * (0.4f + i * 0.15f), IceBlue);
         }
 
-        void GarlandFlash(AbilityStats stats, Vector3 origin, Vector3 aimPoint)
+        void GarlandHook(AbilityStats stats, Vector3 origin, Vector3 aimPoint)
         {
             Vector3 dir = (aimPoint - origin).normalized;
             Vector3 end = origin + dir * stats.range;
-            if (CombatUtil.SphereCast(origin, 0.6f, dir, stats.range, avatar, out var hit)) end = hit.point;
+            HeroAvatar target = null;
+            if (CombatUtil.SphereCast(origin, Mathf.Max(0.3f, stats.radius), dir, stats.range, avatar, out var hit))
+            {
+                end = hit.point;
+                var hitAvatar = CombatUtil.AvatarFrom(hit.collider);
+                if (hitAvatar != null && avatar.IsEnemyOf(hitAvatar) && hitAvatar.Health.IsAlive) target = hitAvatar;
+            }
+            float travel = Vector3.Distance(origin, end) / Mathf.Max(10f, stats.speed);
+            HookFxRpc(origin, end, target != null ? target.NetworkObjectId : ulong.MaxValue, travel);
+            if (target != null) StartCoroutine(Delayed(travel, () => PullTarget(target, stats)));
+        }
 
+        void PullTarget(HeroAvatar target, AbilityStats stats)
+        {
+            if (target == null || !target.IsSpawned || !target.Health.IsAlive || !avatar.Health.IsAlive) return;
             var info = DamageInfo.FromAbility(stats, avatar, stats.damage);
-            CombatUtil.Explode(end, stats.radius, info, 0f);
-            FlashFxRpc(origin, end);
-            avatar.Weapon.ImpactFxRpc(end, stats.radius, GarlandGold);
+            info.Status = StatusEffect.None;
+            info.Point = target.transform.position + Vector3.up;
+            info.Direction = avatar.transform.position - target.transform.position;
+            target.Health.ServerApplyDamage(info);
+            Vector3 destination = avatar.transform.position + Flat(avatar.transform.forward) * 1.8f + Vector3.up;
+            float pullTime = Mathf.Clamp(Vector3.Distance(target.transform.position, destination) / 24f, 0.2f, 0.9f);
+            target.Motor.PullRpc(destination, 24f, pullTime);
+            if (stats.statusDuration > 0f)
+                StartCoroutine(Delayed(pullTime, () =>
+                {
+                    if (target != null && target.IsSpawned && target.Health.IsAlive)
+                        target.Status.ServerApply(StatusEffect.Stun, stats.statusStrength, stats.statusDuration, avatar, 0f);
+                }));
         }
 
         IEnumerator HealZone(Vector3 point, AbilityStats stats)

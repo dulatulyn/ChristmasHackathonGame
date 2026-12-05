@@ -17,6 +17,11 @@ namespace Christmas.Core
         static InputAction reload;
         static InputAction menu;
         static InputAction scoreboard;
+        static InputAction aim;
+        static InputAction voice;
+        static InputAction emote;
+        static InputAction interact;
+        static InputAction map;
         static bool initialized;
 
         public static bool GameplayBlocked { get; set; }
@@ -35,6 +40,13 @@ namespace Christmas.Core
         public static bool MenuPressed => Ensure() && menu.WasPressedThisFrame();
         public static bool ScoreboardHeld => Ensure() && scoreboard.IsPressed();
         public static bool PointerPressed => Ensure() && fire.WasPressedThisFrame();
+        public static bool AimHeld => Gameplay && aim.IsPressed();
+        public static bool VoiceHeld => Gameplay && voice.IsPressed();
+        public static bool EmoteHeld => Gameplay && emote.IsPressed();
+        public static bool EmoteReleased => Ensure() && emote.WasReleasedThisFrame();
+        public static bool InteractPressed => Gameplay && interact.WasPressedThisFrame();
+        public static bool MapHeld => Gameplay && map.IsPressed();
+        public static bool MapPressed => Gameplay && map.WasPressedThisFrame();
 
         static bool Gameplay => Ensure() && !GameplayBlocked;
 
@@ -61,15 +73,19 @@ namespace Christmas.Core
             jump = Button("Jump", "<Keyboard>/space", "<Gamepad>/buttonSouth");
             dash = Button("Dash", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress");
             crouch = Button("Crouch", "<Keyboard>/leftCtrl", "<Gamepad>/buttonEast");
-            crouch.AddBinding("<Keyboard>/c");
             ability1 = Button("Ability1", "<Keyboard>/e", "<Gamepad>/leftShoulder");
             ability2 = Button("Ability2", "<Keyboard>/f", "<Gamepad>/rightShoulder");
             ultimate = Button("Ultimate", "<Keyboard>/q", "<Gamepad>/buttonNorth");
             reload = Button("Reload", "<Keyboard>/r", "<Gamepad>/buttonWest");
             menu = Button("Menu", "<Keyboard>/escape", "<Gamepad>/start");
             scoreboard = Button("Scoreboard", "<Keyboard>/tab", "<Gamepad>/select");
+            aim = Button("Aim", "<Mouse>/rightButton", "<Gamepad>/leftTrigger");
+            voice = Button("Voice", "<Keyboard>/c", "<Gamepad>/dpad/up");
+            emote = Button("Emote", "<Keyboard>/b", "<Gamepad>/dpad/down");
+            interact = Button("Interact", "<Keyboard>/g", "<Gamepad>/dpad/left");
+            map = Button("Map", "<Keyboard>/m", "<Gamepad>/dpad/right");
 
-            foreach (var action in new[] { move, look, fire, jump, dash, crouch, ability1, ability2, ultimate, reload, menu, scoreboard })
+            foreach (var action in new[] { move, look, fire, jump, dash, crouch, ability1, ability2, ultimate, reload, menu, scoreboard, aim, voice, emote, interact, map })
             {
                 action.Enable();
             }

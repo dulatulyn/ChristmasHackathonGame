@@ -209,7 +209,7 @@ namespace Christmas.Bots
             Vector3 eye = avatar.AimOrigin.position;
             foreach (var other in HeroAvatar.All)
             {
-                if (other == avatar || other.Team.Value == avatar.Team.Value || !other.Health.IsAlive) continue;
+                if (!avatar.IsEnemyOf(other) || !other.Health.IsAlive) continue;
                 Vector3 target = other.transform.position + Vector3.up * 1.1f;
                 float distance = Vector3.Distance(eye, target);
                 if (distance > bestDistance) continue;

@@ -13,6 +13,10 @@ namespace Christmas.GameMode
         [Min(0)] public float postRoundDelay = 6f;
         [Min(0)] public float overtimeDuration = 60f;
 
+        [Header("Deathmatch")]
+        [Min(30)] public float deathmatchDuration = 300f;
+        [Min(1)] public int deathmatchKillTarget = 20;
+
         [Header("Gifts")]
         [Min(1)] public int giftsOnMap = 15;
         public bool canStealFromEnemyZone = true;

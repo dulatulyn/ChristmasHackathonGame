@@ -39,9 +39,7 @@ namespace Christmas.GameMode
 
         public void ServerRespawnNow(HeroAvatar avatar)
         {
-            var point = TeamSpawnPoint.Pick(avatar.Team.Value);
-            Vector3 position = point != null ? TeamSpawnPoint.Jitter(point.position) : Vector3.up;
-            Quaternion rotation = point != null ? point.rotation : Quaternion.identity;
+            SpawnLocator.Pick(avatar.Team.Value, avatar, out var position, out var rotation);
             avatar.ServerTeleport(position, rotation);
             avatar.Health.ServerRevive();
         }

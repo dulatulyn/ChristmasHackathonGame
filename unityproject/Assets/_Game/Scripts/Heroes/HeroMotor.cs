@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Christmas.Core;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -33,6 +34,8 @@ namespace Christmas.Heroes
         [SerializeField] float wallJumpPush = 8.5f;
         [SerializeField] float wallJumpHeight = 1.05f;
         [SerializeField] float wallProbe = 0.6f;
+        [SerializeField] int maxWallJumps = 2;
+        [SerializeField] float roofHeight = 3.2f;
 
         [Header("Dash")]
         [SerializeField] float dashSpeed = 21f;
@@ -62,6 +65,7 @@ namespace Christmas.Heroes
         public readonly NetworkVariable<MoveState> State = new(MoveState.Grounded, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         static readonly RaycastHit[] CeilingHits = new RaycastHit[8];
+        static readonly Dictionary<Collider, bool> ForbiddenGround = new();
 
         CharacterController controller;
         HeroAvatar avatar;
@@ -89,6 +93,12 @@ namespace Christmas.Heroes
         bool wasGrounded;
         Collider lastWall;
         Vector3 lastWallNormal;
+        int wallJumpsUsed;
+        bool awaitingPlacement;
+        float spawnedAt;
+        Collider groundCollider;
+        Vector3 lastSafePosition;
+        bool hasSafePosition;
 
         public float SpeedMultiplier { get; set; } = 1f;
         public bool CanMove { get; set; } = true;
@@ -129,7 +139,11 @@ namespace Christmas.Heroes
         {
             State.OnValueChanged += OnStateChanged;
             ApplyHeight(State.Value);
+            awaitingPlacement = IsOwner && !IsServer;
+            spawnedAt = Time.time;
         }
+
+        public bool AwaitingPlacement => awaitingPlacement;
 
         public override void OnNetworkDespawn()
         {
@@ -150,6 +164,13 @@ namespace Christmas.Heroes
         void Simulate(float dt)
         {
             if (!controller.enabled) return;
+            if (awaitingPlacement)
+            {
+                if (Time.time - spawnedAt < 3f) return;
+                awaitingPlacement = false;
+                RecoverFromFall();
+                return;
+            }
             if (transform.position.y < -15f)
             {
                 RecoverFromFall();
@@ -173,6 +194,7 @@ namespace Christmas.Heroes
                     airDashesLeft = airDashes;
                     airJumpsLeft = airJumps;
                     lastWall = null;
+                    wallJumpsUsed = 0;
                 }
             }
             wasGrounded = grounded;
@@ -246,7 +268,9 @@ namespace Christmas.Heroes
 
             if (!dashing) verticalVelocity += gravity * dt;
             externalVelocity = Vector3.Lerp(externalVelocity, Vector3.zero, 1f - Mathf.Exp(-externalDamping * dt));
+            groundCollider = null;
             controller.Move(Velocity * dt);
+            if (controller.isGrounded && CheckFooting()) return;
 
             Publish(dashing ? MoveState.Dash
                 : sliding ? MoveState.Slide
@@ -257,7 +281,7 @@ namespace Christmas.Heroes
 
         bool TryWallJump(Vector3 wishDir, HeroDefinition definition)
         {
-            if (!FindWall(out var hit)) return false;
+            if (wallJumpsUsed >= maxWallJumps || !FindWall(out var hit)) return false;
             Vector3 normal = Vector3.ProjectOnPlane(hit.normal, Vector3.up).normalized;
             if (hit.collider == lastWall && Vector3.Dot(normal, lastWallNormal) > 0.7f) return false;
             lastWall = hit.collider;
@@ -266,11 +290,12 @@ namespace Christmas.Heroes
             Vector3 along = Vector3.ProjectOnPlane(planarVelocity, normal);
             Vector3 steer = wishDir.sqrMagnitude > 0.01f ? Vector3.ProjectOnPlane(wishDir, normal) * 2.5f : Vector3.zero;
             planarVelocity = normal * wallJumpPush + along * 0.7f + steer;
-            float height = (definition != null ? definition.jumpHeight : 1.2f) * wallJumpHeight;
+            float height = (definition != null ? definition.jumpHeight : 1.2f) * wallJumpHeight * (1f - 0.25f * wallJumpsUsed);
             verticalVelocity = Mathf.Sqrt(2f * -gravity * height);
             lastGroundedTime = -10f;
             momentumUntil = Time.time + momentumTime;
-            airJumpsLeft = airJumps;
+            if (wallJumpsUsed == 0) airJumpsLeft = airJumps;
+            wallJumpsUsed++;
             EndSlide();
             WallJumped?.Invoke(hit.point, normal);
             return true;
@@ -450,16 +475,58 @@ namespace Christmas.Heroes
         [Rpc(SendTo.Owner)]
         public void AddImpulseRpc(Vector3 impulse) => AddImpulse(impulse);
 
-        void RecoverFromFall()
+        [Rpc(SendTo.Owner)]
+        public void PullRpc(Vector3 target, float speed, float maxTime) => StartPull(target, speed, maxTime);
+
+        void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            var point = GameMode.TeamSpawnPoint.Pick(avatar.Team.Value);
-            Vector3 target = point != null ? GameMode.TeamSpawnPoint.Jitter(point.position) + Vector3.up * 0.3f : Vector3.up * 2f;
-            Debug.LogWarning($"{avatar.name} fell out of the map in state {State.Value} with hero state {avatar.Abilities.State.Value}, returning to spawn");
-            Teleport(target, point != null ? point.rotation : transform.rotation);
+            if (hit.normal.y > 0.6f) groundCollider = hit.collider;
         }
 
-        public void Teleport(Vector3 position, Quaternion rotation)
+        bool CheckFooting()
         {
+            if (groundCollider == null) return false;
+            if (transform.position.y > roofHeight && IsForbidden(groundCollider))
+            {
+                if (hasSafePosition) Teleport(lastSafePosition, transform.rotation, false);
+                else RecoverFromFall();
+                return true;
+            }
+            if (groundCollider.GetComponentInParent<HeroAvatar>() == null)
+            {
+                lastSafePosition = transform.position;
+                hasSafePosition = true;
+            }
+            return false;
+        }
+
+        static bool IsForbidden(Collider collider)
+        {
+            if (ForbiddenGround.TryGetValue(collider, out bool forbidden)) return forbidden;
+            forbidden = false;
+            for (var t = collider.transform; t != null; t = t.parent)
+            {
+                if (t.parent != null && t.parent.GetComponent<MapCombiner>() != null)
+                {
+                    forbidden = t.name is "Buildings" or "Bounds";
+                    break;
+                }
+            }
+            ForbiddenGround[collider] = forbidden;
+            return forbidden;
+        }
+
+        void RecoverFromFall()
+        {
+            GameMode.SpawnLocator.Pick(avatar.Team.Value, avatar, out var target, out var rotation);
+            Teleport(target + Vector3.up * 0.3f, rotation);
+        }
+
+        public void Teleport(Vector3 position, Quaternion rotation) => Teleport(position, rotation, true);
+
+        public void Teleport(Vector3 position, Quaternion rotation, bool snapCamera)
+        {
+            awaitingPlacement = false;
             bool wasEnabled = controller.enabled;
             controller.enabled = false;
             pullEndTime = 0f;
@@ -476,7 +543,9 @@ namespace Christmas.Heroes
                 transform.SetPositionAndRotation(position, rotation);
 
             controller.enabled = wasEnabled && avatar.Health.IsAlive;
-            if (avatar.IsLocalHuman && ThirdPersonCamera.Instance != null) ThirdPersonCamera.Instance.SnapBehind(transform);
+            if (!avatar.IsLocalHuman || ThirdPersonCamera.Instance == null) return;
+            if (snapCamera) ThirdPersonCamera.Instance.SnapBehind(transform);
+            else ThirdPersonCamera.Instance.Target = transform;
         }
     }
 }

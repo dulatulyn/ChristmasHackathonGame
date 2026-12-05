@@ -8,6 +8,12 @@ using UnityEngine;
 
 namespace Christmas.GameMode
 {
+    public enum GameModeKind : byte
+    {
+        Gifts,
+        Deathmatch,
+    }
+
     public enum MatchPhase : byte
     {
         Warmup,
@@ -21,7 +27,7 @@ namespace Christmas.GameMode
     {
         const float PickupRadius = 1.7f;
         const float WarmupMinimum = 8f;
-        const float MatchOverDuration = 12f;
+        const float MatchOverDuration = 15f;
 
         [SerializeField] GameRules rules;
         [SerializeField] Gift giftPrefab;
@@ -41,6 +47,18 @@ namespace Christmas.GameMode
         public readonly NetworkVariable<bool> WaitingForPlayers = new(true);
         public readonly NetworkVariable<bool> BotsEnabled = new(true);
         public readonly NetworkVariable<Unity.Collections.FixedString64Bytes> LobbyOwner = new();
+        public readonly NetworkVariable<GameModeKind> Mode = new();
+        public readonly NetworkVariable<Unity.Collections.FixedString64Bytes> RoomName = new();
+        public readonly NetworkVariable<Team> MatchWinner = new();
+        public readonly NetworkVariable<Unity.Collections.FixedString64Bytes> MatchWinnerName = new();
+        public readonly NetworkVariable<int> RedTotal = new();
+        public readonly NetworkVariable<int> BlueTotal = new();
+        public readonly NetworkVariable<int> MatchNumber = new();
+
+        public static GameModeKind PendingMode { get; set; } = GameModeKind.Gifts;
+        public static bool PendingBots { get; set; } = true;
+        public static bool IsDeathmatch => Instance != null && Instance.Mode.Value == GameModeKind.Deathmatch;
+        public int MaxRounds => Mathf.Max(1, rules.roundsToWin * 2 - 1);
 
         readonly Dictionary<HeroAvatar, float> stealProgress = new();
         double warmupStartedAt;
@@ -59,13 +77,39 @@ namespace Christmas.GameMode
         {
             Instance = this;
             if (!IsServer) return;
-            SpawnGifts();
+            ConfigureRoom();
+            if (Mode.Value == GameModeKind.Gifts) SpawnGifts();
             EnterWarmup();
         }
 
         public override void OnNetworkDespawn()
         {
             if (Instance == this) Instance = null;
+        }
+
+        void ConfigureRoom()
+        {
+            if (Net.NetworkLauncher.IsDedicatedServer)
+            {
+                string mode = CommandLine.Get("-mode", "gifts");
+                Mode.Value = mode == "dm" ? GameModeKind.Deathmatch : GameModeKind.Gifts;
+                string bots = CommandLine.Get("-bots");
+                if (!string.IsNullOrEmpty(bots)) BotsEnabled.Value = bots != "0";
+                if (CommandLine.Has("-nobots")) BotsEnabled.Value = false;
+                RoomName.Value = new Unity.Collections.FixedString64Bytes(Truncate(CommandLine.Get("-name", ""), 40));
+                LobbyOwner.Value = new Unity.Collections.FixedString64Bytes(Truncate(CommandLine.Get("-owner", ""), 30));
+            }
+            else
+            {
+                Mode.Value = PendingMode;
+                BotsEnabled.Value = PendingBots;
+            }
+        }
+
+        static string Truncate(string value, int length)
+        {
+            value ??= "";
+            return value.Length > length ? value[..length] : value;
         }
 
         void SpawnGifts()
@@ -96,34 +140,33 @@ namespace Christmas.GameMode
             }
         }
 
-        void ResetLobbyIfEmpty()
-        {
-            if (BotsEnabled.Value && LobbyOwner.Value.Length == 0) return;
-            foreach (var session in PlayerSession.All)
-                if (session != null && !session.IsBot.Value) return;
-            BotsEnabled.Value = true;
-            LobbyOwner.Value = default;
-        }
-
         void Update()
         {
             if (!IsServer || !IsSpawned) return;
-            ResetLobbyIfEmpty();
             double now = Now;
+            if (Phase.Value != MatchPhase.Warmup && Phase.Value != MatchPhase.MatchOver && CountActivePlayers() == 0)
+            {
+                EnterWarmup();
+                return;
+            }
 
             switch (Phase.Value)
             {
                 case MatchPhase.Warmup:
-                    TickGifts(now);
+                    if (Mode.Value == GameModeKind.Gifts) TickGifts(now);
                     int players = CountActivePlayers();
-                    bool bothTeams = HasPlayers(Team.Red) && HasPlayers(Team.Blue);
+                    bool bothTeams = Mode.Value == GameModeKind.Deathmatch ? HeroAvatar.All.Count > 1 : HasPlayers(Team.Red) && HasPlayers(Team.Blue);
                     WaitingForPlayers.Value = players == 0;
                     if (players > 0 && now - warmupStartedAt > WarmupMinimum && (bothTeams || now - warmupStartedAt > 20f))
                         StartMatch();
                     break;
 
                 case MatchPhase.Countdown:
-                    if (now >= PhaseEndsAt.Value) SetPhase(MatchPhase.Playing, rules.roundDuration);
+                    if (now >= PhaseEndsAt.Value) SetPhase(MatchPhase.Playing, Mode.Value == GameModeKind.Deathmatch ? rules.deathmatchDuration : rules.roundDuration);
+                    break;
+
+                case MatchPhase.Playing when Mode.Value == GameModeKind.Deathmatch:
+                    if (now >= PhaseEndsAt.Value || TopKills(out _) >= rules.deathmatchKillTarget) EndDeathmatch();
                     break;
 
                 case MatchPhase.Playing:
@@ -149,12 +192,12 @@ namespace Christmas.GameMode
 
                 case MatchPhase.RoundOver:
                     if (now < PhaseEndsAt.Value) break;
-                    if (RedRounds.Value >= rules.roundsToWin || BlueRounds.Value >= rules.roundsToWin) SetPhase(MatchPhase.MatchOver, MatchOverDuration);
+                    if (RedRounds.Value >= rules.roundsToWin || BlueRounds.Value >= rules.roundsToWin || Round.Value >= MaxRounds) EndMatch();
                     else StartRound();
                     break;
 
                 case MatchPhase.MatchOver:
-                    if (now >= PhaseEndsAt.Value) StartMatch();
+                    if (now >= PhaseEndsAt.Value) EnterWarmup();
                     break;
             }
         }
@@ -167,14 +210,56 @@ namespace Christmas.GameMode
         void EnterWarmup()
         {
             warmupStartedAt = Now;
+            Overtime.Value = false;
             SetPhase(MatchPhase.Warmup, 0f);
+        }
+
+        void EndMatch()
+        {
+            Team winner = RedRounds.Value > BlueRounds.Value ? Team.Red
+                : BlueRounds.Value > RedRounds.Value ? Team.Blue
+                : RedTotal.Value > BlueTotal.Value ? Team.Red
+                : BlueTotal.Value > RedTotal.Value ? Team.Blue
+                : Team.None;
+            MatchWinner.Value = winner;
+            MatchWinnerName.Value = default;
+            SetPhase(MatchPhase.MatchOver, MatchOverDuration);
+        }
+
+        void EndDeathmatch()
+        {
+            TopKills(out var best);
+            MatchWinner.Value = Team.None;
+            MatchWinnerName.Value = new Unity.Collections.FixedString64Bytes(best != null ? Truncate(best.DisplayName, 30) : "");
+            SetPhase(MatchPhase.MatchOver, MatchOverDuration);
+        }
+
+        static int TopKills(out PlayerSession best)
+        {
+            best = null;
+            int top = -1;
+            foreach (var session in PlayerSession.All)
+            {
+                if (session == null || !session.HasHero.Value) continue;
+                if (session.Kills.Value > top || (session.Kills.Value == top && best != null && session.Deaths.Value < best.Deaths.Value))
+                {
+                    top = session.Kills.Value;
+                    best = session;
+                }
+            }
+            return Mathf.Max(0, top);
         }
 
         void StartMatch()
         {
             RedRounds.Value = 0;
             BlueRounds.Value = 0;
+            RedTotal.Value = 0;
+            BlueTotal.Value = 0;
             Round.Value = 0;
+            MatchNumber.Value++;
+            MatchWinner.Value = Team.None;
+            MatchWinnerName.Value = default;
             LastWinner.Value = Team.None;
             foreach (var session in PlayerSession.All)
             {
@@ -198,6 +283,8 @@ namespace Christmas.GameMode
         void EndRound(Team winner)
         {
             LastWinner.Value = winner;
+            RedTotal.Value += RedGifts.Value;
+            BlueTotal.Value += BlueGifts.Value;
             if (winner == Team.Red) RedRounds.Value++;
             else if (winner == Team.Blue) BlueRounds.Value++;
             SetPhase(MatchPhase.RoundOver, rules.postRoundDelay);
@@ -220,12 +307,11 @@ namespace Christmas.GameMode
         {
             foreach (var avatar in HeroAvatar.All)
             {
-                var point = TeamSpawnPoint.Pick(avatar.Team.Value);
-                if (point == null) continue;
+                if (!SpawnLocator.Pick(avatar.Team.Value, avatar, out var position, out var rotation)) continue;
                 avatar.Status.ServerClear();
                 avatar.Abilities.ServerEndState();
                 avatar.Abilities.ServerResetCooldowns();
-                avatar.ServerTeleport(TeamSpawnPoint.Jitter(point.position), point.rotation);
+                avatar.ServerTeleport(position, rotation);
                 avatar.Health.ServerRevive();
             }
         }

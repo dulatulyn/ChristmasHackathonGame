@@ -34,14 +34,13 @@ namespace Christmas.GameMode
         {
             Despawn(session);
 
-            var point = TeamSpawnPoint.Pick(session.Team.Value);
-            Vector3 position = point != null ? TeamSpawnPoint.Jitter(point.position) : Vector3.zero;
-            Quaternion rotation = point != null ? point.rotation : Quaternion.identity;
+            SpawnLocator.Pick(session.Team.Value, null, out var position, out var rotation);
 
             var avatar = Instantiate(avatarPrefab, position, rotation);
             avatar.ServerSetup(session);
             avatar.NetworkObject.SpawnWithOwnership(session.OwnerClientId, true);
             avatars[session] = avatar;
+            if (session.OwnerClientId != NetworkManager.ServerClientId) avatar.ServerTeleport(position, rotation);
             return avatar;
         }
 

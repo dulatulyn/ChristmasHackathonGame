@@ -56,7 +56,7 @@ namespace Christmas.GameMode
 
         public override void OnNetworkSpawn()
         {
-            if (IsServer) RestPosition.Value = HomePosition;
+            if (IsServer) RestPosition.Value = Ground(HomePosition);
             All.Add(this);
             if (boxRenderer != null) CombatFx.Tint(boxRenderer, Palette[(int)(NetworkObjectId % (ulong)Palette.Length)]);
             transform.position = RestPosition.Value;
@@ -70,8 +70,8 @@ namespace Christmas.GameMode
             switch (State.Value)
             {
                 case GiftState.Free:
-                    transform.position = RestPosition.Value + Vector3.up * (0.25f + Mathf.Sin(Time.time * 2f + NetworkObjectId) * 0.12f);
-                    transform.Rotate(0f, 60f * Time.deltaTime, 0f, Space.World);
+                    transform.position = RestPosition.Value + Vector3.up * 0.3f;
+                    transform.Rotate(0f, 25f * Time.deltaTime, 0f, Space.World);
                     break;
                 case GiftState.Carried:
                     var carrier = Carrier;
@@ -85,6 +85,26 @@ namespace Christmas.GameMode
                     transform.position = RestPosition.Value;
                     break;
             }
+        }
+
+        static readonly RaycastHit[] GroundHits = new RaycastHit[8];
+
+        static Vector3 Ground(Vector3 position)
+        {
+            int count = Physics.RaycastNonAlloc(position + Vector3.up * 1.2f, Vector3.down, GroundHits, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            Vector3 result = position;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = GroundHits[i];
+                if (hit.collider.GetComponentInParent<HeroAvatar>() != null || hit.collider.GetComponentInParent<Gift>() != null) continue;
+                if (hit.distance < best)
+                {
+                    best = hit.distance;
+                    result = hit.point;
+                }
+            }
+            return result;
         }
 
         public static int CountCarriedBy(HeroAvatar avatar)
@@ -114,7 +134,7 @@ namespace Christmas.GameMode
             State.Value = GiftState.Free;
             CarrierId.Value = ulong.MaxValue;
             ZoneTeam.Value = Team.None;
-            RestPosition.Value = position;
+            RestPosition.Value = Ground(position);
             DroppedAt = dropped ? now : 0;
         }
 

@@ -149,9 +149,10 @@ namespace Christmas.Heroes
         }
 
         [Rpc(SendTo.ClientsAndHost)]
-        void FlashFxRpc(Vector3 from, Vector3 to)
+        void HookFxRpc(Vector3 from, Vector3 to, ulong targetId, float travel)
         {
-            CombatFx.Tracer(from, to, GarlandGold, 0.25f, 0.2f);
+            var target = Health.FindAvatar(targetId);
+            GarlandHookFx.Spawn(transform, from, to, target != null ? target.transform : null, travel);
         }
 
         [Rpc(SendTo.ClientsAndHost)]
