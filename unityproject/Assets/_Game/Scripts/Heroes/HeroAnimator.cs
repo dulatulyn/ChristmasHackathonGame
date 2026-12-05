@@ -61,6 +61,7 @@ namespace Christmas.Heroes
             avatar.Health.Damaged += OnDamaged;
             avatar.Motor.AirJumped += OnAirJumped;
             avatar.Motor.WallJumped += OnWallJumped;
+            avatar.Motor.Climbed += OnClimbed;
             lastPosition = transform.position;
             OnModelChanged();
         }
@@ -74,6 +75,18 @@ namespace Christmas.Heroes
             avatar.Health.Damaged -= OnDamaged;
             avatar.Motor.AirJumped -= OnAirJumped;
             avatar.Motor.WallJumped -= OnWallJumped;
+            avatar.Motor.Climbed -= OnClimbed;
+        }
+
+        float climbStartTime = -10f;
+
+        void OnClimbed()
+        {
+            climbStartTime = Time.time;
+            trick = Trick.None;
+            var emotes = GetComponent<Emotes.HeroEmotes>();
+            if (emotes != null && IsHumanoid) emotes.PlayClimb(0.45f);
+            Squash(new Vector3(-0.08f, 0.14f, -0.08f), 0.4f);
         }
 
         void OnModelChanged() => animator = avatar.ModelAnimator;
@@ -221,6 +234,9 @@ namespace Christmas.Heroes
                 pitch = Mathf.Clamp(local.z, -1f, 1f) * 7f;
             }
 
+            float climbT = (Time.time - climbStartTime) / 0.45f;
+            if (climbT >= 0f && climbT < 1f) pitch = Mathf.Sin(climbT * Mathf.PI) * (humanoid ? 10f : 38f);
+            float riding = GameMode.HorseSystem.IsRiding(avatar) ? 1f : 0f;
             lean = Quaternion.Slerp(lean, Quaternion.Euler(pitch, 0f, roll), 1f - Mathf.Exp(-12f * dt));
 
             Quaternion sway = Quaternion.identity;
@@ -260,6 +276,12 @@ namespace Christmas.Heroes
             }
 
             Vector3 pivot = Vector3.up * PivotHeight;
+            if (riding > 0f)
+            {
+                float rock = GameMode.HorseSystem.RockAngle(avatar);
+                sway = Quaternion.Euler(rock, 0f, 0f);
+                hop = Vector3.up * (GameMode.HorseSystem.SeatHeight + Mathf.Abs(Mathf.Sin(rock * Mathf.Deg2Rad * 3f)) * 0.05f);
+            }
             model.localRotation = trickRotation * lean * sway;
             model.localPosition = pivot - trickRotation * pivot + hop;
             model.localScale = scale;

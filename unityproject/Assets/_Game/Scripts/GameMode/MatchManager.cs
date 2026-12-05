@@ -23,7 +23,7 @@ namespace Christmas.GameMode
         MatchOver,
     }
 
-    public class MatchManager : NetworkBehaviour
+    public partial class MatchManager : NetworkBehaviour
     {
         const float PickupRadius = 1.7f;
         const float WarmupMinimum = 8f;
@@ -144,6 +144,7 @@ namespace Christmas.GameMode
         {
             if (!IsServer || !IsSpawned) return;
             double now = Now;
+            TickHorse(now);
             if (Phase.Value != MatchPhase.Warmup && Phase.Value != MatchPhase.MatchOver && CountActivePlayers() == 0)
             {
                 EnterWarmup();
@@ -277,7 +278,8 @@ namespace Christmas.GameMode
             stealProgress.Clear();
             ResetGifts();
             ResetHeroes();
-            SetPhase(MatchPhase.Countdown, rules.preRoundCountdown);
+            bool intro = Round.Value == 1 && Mode.Value == GameModeKind.Gifts;
+            SetPhase(MatchPhase.Countdown, rules.preRoundCountdown + (intro ? IntroDuration : 0f));
         }
 
         void EndRound(Team winner)

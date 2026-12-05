@@ -37,6 +37,15 @@ namespace Christmas.Heroes
         [SerializeField] int maxWallJumps = 2;
         [SerializeField] float roofHeight = 3.2f;
 
+        [Header("Ice")]
+        [SerializeField] float iceAcceleration = 15f;
+        [SerializeField] float iceFriction = 1.4f;
+        [SerializeField] float iceSpeedCap = 1.45f;
+
+        [Header("Climb")]
+        [SerializeField] float climbReach = 2.5f;
+        [SerializeField] float climbDuration = 0.42f;
+
         [Header("Dash")]
         [SerializeField] float dashSpeed = 21f;
         [SerializeField] float dashDuration = 0.24f;
@@ -97,6 +106,13 @@ namespace Christmas.Heroes
         bool awaitingPlacement;
         float spawnedAt;
         Collider groundCollider;
+        Collider lastGround;
+        bool climbing;
+        float climbStart;
+        Vector3 climbFrom;
+        Vector3 climbUp;
+        Vector3 climbTo;
+        float nextClimbCheck;
         Vector3 lastSafePosition;
         bool hasSafePosition;
 
@@ -108,6 +124,8 @@ namespace Christmas.Heroes
         public bool BotDash { get; set; }
         public bool BotCrouch { get; set; }
         public bool IsGrounded => controller.isGrounded;
+        public bool OnIce => controller.isGrounded && GameMode.IceSurface.Is(lastGround);
+        public bool Climbing => climbing;
         public Vector3 Velocity => planarVelocity + externalVelocity + Vector3.up * verticalVelocity;
         public float Stamina => charges;
         public int MaxStamina => staminaCharges;
@@ -125,7 +143,8 @@ namespace Christmas.Heroes
             get
             {
                 float carry = avatar.Definition != null && GameMode.Gift.CountCarriedBy(avatar) > 0 ? avatar.Definition.carrySpeedMultiplier : 1f;
-                return SpeedMultiplier * avatar.Status.MoveMultiplier.Value * avatar.Abilities.SpeedMultiplier * carry;
+                float horse = GameMode.HorseSystem.IsRiding(avatar) ? GameMode.HorseSystem.SpeedBonus : 1f;
+                return SpeedMultiplier * avatar.Status.MoveMultiplier.Value * avatar.Abilities.SpeedMultiplier * carry * horse;
             }
         }
 
@@ -180,6 +199,13 @@ namespace Christmas.Heroes
             ReadIntent(out float yaw, out Vector2 move, out bool jump, out bool dash, out bool crouch);
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
+            if (climbing)
+            {
+                SimulateClimb();
+                Publish(MoveState.Air);
+                return;
+            }
+
             if (Time.time < pullEndTime && SimulatePull(dt))
             {
                 Publish(MoveState.Air);
@@ -223,7 +249,8 @@ namespace Christmas.Heroes
             else if (sliding)
             {
                 float progress = Mathf.Clamp01((Time.time - slideStartTime) / slideMaxTime);
-                planarVelocity = Vector3.MoveTowards(planarVelocity, Vector3.zero, slideFriction * (0.4f + progress * 1.4f) * dt);
+                float friction = GameMode.IceSurface.Is(lastGround) ? 0.8f : slideFriction * (0.4f + progress * 1.4f);
+                planarVelocity = Vector3.MoveTowards(planarVelocity, Vector3.zero, friction * dt);
                 if (wishDir.sqrMagnitude > 0.01f)
                     planarVelocity = Vector3.RotateTowards(planarVelocity, wishDir * planarVelocity.magnitude, 1.2f * dt, 0f);
             }
@@ -238,6 +265,13 @@ namespace Christmas.Heroes
                     if (wishDir.sqrMagnitude > 0.01f)
                         planarVelocity = Vector3.RotateTowards(planarVelocity, wishDir * current, momentumTurnRate * dt, 0f);
                     planarVelocity = Vector3.MoveTowards(planarVelocity, planarVelocity.normalized * speed, momentumFriction * dt);
+                }
+                else if (grounded && GameMode.IceSurface.Is(lastGround))
+                {
+                    float cap = speed * iceSpeedCap;
+                    if (wishDir.sqrMagnitude > 0.01f) planarVelocity += wishDir * (iceAcceleration * dt);
+                    else planarVelocity = Vector3.MoveTowards(planarVelocity, Vector3.zero, iceFriction * dt);
+                    if (planarVelocity.magnitude > cap) planarVelocity = Vector3.MoveTowards(planarVelocity, planarVelocity.normalized * cap, iceFriction * 3f * dt);
                 }
                 else if (grounded)
                 {
@@ -254,6 +288,11 @@ namespace Christmas.Heroes
             }
 
             if (grounded && !dashing && verticalVelocity < 0f) verticalVelocity = -2f;
+            if (!dashing && !sliding && move.y > 0.5f && (jump || (!grounded && verticalVelocity < 3.5f)) && TryStartClimb(grounded))
+            {
+                Publish(MoveState.Air);
+                return;
+            }
             if (jump && !dashing)
             {
                 bool canGroundJump = grounded || Time.time - lastGroundedTime < coyoteTime;
@@ -271,6 +310,7 @@ namespace Christmas.Heroes
             externalVelocity = Vector3.Lerp(externalVelocity, Vector3.zero, 1f - Mathf.Exp(-externalDamping * dt));
             groundCollider = null;
             controller.Move(Velocity * dt);
+            lastGround = controller.isGrounded ? groundCollider : null;
             if (controller.isGrounded && CheckFooting()) return;
 
             Publish(dashing ? MoveState.Dash
@@ -479,6 +519,67 @@ namespace Christmas.Heroes
         [Rpc(SendTo.Owner)]
         public void PullRpc(Vector3 target, float speed, float maxTime) => StartPull(target, speed, maxTime);
 
+        bool TryStartClimb(bool grounded)
+        {
+            if (Time.time < nextClimbCheck) return false;
+            nextClimbCheck = Time.time + 0.08f;
+            Vector3 forward = transform.forward;
+            Vector3 feet = transform.position;
+            Vector3 chest = feet + Vector3.up * 1.1f;
+            float radius = controller.radius * 0.8f;
+            if (!Physics.SphereCast(chest, radius, forward, out var wall, 0.75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            if (Mathf.Abs(wall.normal.y) > 0.35f || wall.collider.GetComponentInParent<HeroAvatar>() != null) return false;
+
+            Vector3 inward = -Vector3.ProjectOnPlane(wall.normal, Vector3.up).normalized;
+            Vector3 probe = new Vector3(wall.point.x, feet.y + climbReach + 0.3f, wall.point.z) + inward * 0.45f;
+            if (!Physics.Raycast(probe, Vector3.down, out var top, climbReach + 0.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            if (top.normal.y < 0.75f || top.collider.GetComponentInParent<HeroAvatar>() != null) return false;
+            float rise = top.point.y - feet.y;
+            if (rise < (grounded ? 0.9f : 0.5f) || rise > climbReach) return false;
+            if (top.point.y > roofHeight && IsForbidden(top.collider)) return false;
+
+            Vector3 standBottom = top.point + Vector3.up * (controller.radius + 0.05f);
+            Vector3 standTop = top.point + Vector3.up * (standingHeight - controller.radius);
+            if (Physics.CheckCapsule(standBottom, standTop, controller.radius * 0.9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+
+            climbing = true;
+            climbStart = Time.time;
+            climbFrom = feet;
+            climbUp = new Vector3(feet.x, top.point.y + 0.08f, feet.z);
+            climbTo = top.point + Vector3.up * 0.06f + inward * 0.25f;
+            planarVelocity = Vector3.zero;
+            externalVelocity = Vector3.zero;
+            verticalVelocity = 0f;
+            EndSlide();
+            Climbed?.Invoke();
+            ClimbFxRpc();
+            return true;
+        }
+
+        void SimulateClimb()
+        {
+            float t = Mathf.Clamp01((Time.time - climbStart) / climbDuration);
+            Vector3 target = t < 0.62f
+                ? Vector3.Lerp(climbFrom, climbUp, Smooth(t / 0.62f))
+                : Vector3.Lerp(climbUp, climbTo, Smooth((t - 0.62f) / 0.38f));
+            bool wasEnabled = controller.enabled;
+            controller.enabled = false;
+            transform.position = target;
+            controller.enabled = wasEnabled;
+            if (t < 1f) return;
+            climbing = false;
+            airJumpsLeft = airJumps;
+            airDashesLeft = airDashes;
+            wallJumpsUsed = 0;
+            lastGroundedTime = Time.time;
+            planarVelocity = transform.forward * 2f;
+        }
+
+        static float Smooth(float t) => t * t * (3f - 2f * t);
+
+        [Rpc(SendTo.NotOwner)]
+        void ClimbFxRpc() => Climbed?.Invoke();
+
         void OnControllerColliderHit(ControllerColliderHit hit)
         {
             if (hit.normal.y > 0.6f) groundCollider = hit.collider;
@@ -528,6 +629,7 @@ namespace Christmas.Heroes
         public void Teleport(Vector3 position, Quaternion rotation, bool snapCamera)
         {
             awaitingPlacement = false;
+            climbing = false;
             bool wasEnabled = controller.enabled;
             controller.enabled = false;
             pullEndTime = 0f;

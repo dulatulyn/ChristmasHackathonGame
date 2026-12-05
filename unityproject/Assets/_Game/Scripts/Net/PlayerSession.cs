@@ -163,6 +163,26 @@ namespace Christmas.Net
             return options.Count > 0;
         }
 
+        [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
+        public void VoiceToServerRpc(byte[] data)
+        {
+            if (data == null || data.Length == 0 || data.Length > 2048) return;
+            var targets = new List<ulong>();
+            bool everyone = GameMode.MatchManager.IsDeathmatch;
+            foreach (var session in All)
+            {
+                if (session == null || session == this || session.IsBot.Value) continue;
+                if (!everyone && session.Team.Value != Team.Value) continue;
+                if (session.OwnerClientId == NetworkManager.ServerClientId && !NetworkManager.IsHost) continue;
+                targets.Add(session.OwnerClientId);
+            }
+            if (targets.Count == 0) return;
+            VoiceToClientsRpc(OwnerClientId, data, RpcTarget.Group(targets, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, Delivery = RpcDelivery.Unreliable)]
+        void VoiceToClientsRpc(ulong speaker, byte[] data, RpcParams rpcParams = default) => VoiceChat.Receive(speaker, data);
+
         void OnAnyChanged<T>(T previous, T current) => Changed?.Invoke();
 
         static Team PickBalancedTeam(PlayerSession joining)

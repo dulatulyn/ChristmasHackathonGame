@@ -552,8 +552,8 @@ namespace Christmas.UI
                 current = target;
             }
 
-            GameInput.GameplayBlocked = current != Screen.None;
-            if (hud != null) hud.SetVisible(current is Screen.None or Screen.Pause);
+            GameInput.GameplayBlocked = current != Screen.None || EmoteWheel.IsOpen;
+            if (hud != null) hud.SetVisible(current is Screen.None or Screen.Pause && !MatchIntro.Playing);
 
             if (current == Screen.Server) UpdateServerInfo();
             if (current == Screen.Pause) UpdatePauseSettings();

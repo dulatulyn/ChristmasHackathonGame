@@ -135,6 +135,8 @@ namespace Christmas.Audio
         IEnumerator Banter(HeroAvatar local, int seed)
         {
             yield return new WaitForSeconds(0.6f);
+            while (MatchIntro.Playing) yield return null;
+            yield return new WaitForSeconds(0.3f);
             var heroes = new Dictionary<HeroId, HeroAvatar>();
             foreach (var avatar in HeroAvatar.All)
             {

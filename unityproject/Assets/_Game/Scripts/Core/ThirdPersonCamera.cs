@@ -37,6 +37,7 @@ namespace Christmas.Core
         public float Yaw { get; private set; }
         public float Pitch { get; private set; } = 10f;
         public Transform Target { get; set; }
+        public bool Cinematic { get; set; }
         public float FovOverride { get; set; }
         public Camera Camera { get; private set; }
         public Ray AimRay => new(transform.position, transform.forward);
@@ -66,19 +67,21 @@ namespace Christmas.Core
 
         void Update()
         {
-            bool wantsLock = Target != null && !GameInput.GameplayBlocked;
+            bool wantsLock = Target != null && !GameInput.GameplayBlocked && !Cinematic;
             if (!wantsLock && Cursor.lockState == CursorLockMode.Locked) UnlockCursor();
             if (wantsLock && Cursor.lockState != CursorLockMode.Locked && GameInput.PointerPressed) LockCursor();
         }
 
         void LateUpdate()
         {
+            if (Cinematic) return;
             var local = Heroes.HeroAvatar.Local;
             var moveState = local != null && Target == local.transform ? local.Motor.State.Value : Heroes.MoveState.Grounded;
             bool rolling = local != null && Target == local.transform && local.Abilities != null && local.Abilities.State.Value == Heroes.HeroState.GiantBall;
             float kick = moveState == Heroes.MoveState.Dash ? 9f : moveState == Heroes.MoveState.Slide ? 6f : 0f;
             if (rolling) kick += 5f;
-            extraDistance = Mathf.Lerp(extraDistance, rolling ? ballExtraDistance : 0f, 1f - Mathf.Exp(-4f * Time.deltaTime));
+            bool riding = local != null && Target == local.transform && GameMode.HorseSystem.IsRiding(local);
+            extraDistance = Mathf.Lerp(extraDistance, rolling ? ballExtraDistance : riding ? 1.6f : 0f, 1f - Mathf.Exp(-4f * Time.deltaTime));
             float fov = FovOverride > 0f ? FovOverride : defaultFov + kick;
             Camera.fieldOfView = Mathf.Lerp(Camera.fieldOfView, fov, 1f - Mathf.Exp(-10f * Time.deltaTime));
             float targetDrop = moveState is Heroes.MoveState.Slide or Heroes.MoveState.Crouch ? 0.65f : 0f;

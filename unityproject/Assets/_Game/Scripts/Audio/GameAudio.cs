@@ -48,6 +48,11 @@ namespace Christmas.Audio
         HorseNeigh,
         HorseSpawn,
         EmotePop,
+        Kill1,
+        Kill2,
+        Kill3,
+        Kill4,
+        Kill5,
     }
 
     public enum MusicTrack
@@ -107,6 +112,11 @@ namespace Christmas.Audio
             [Sfx.HorseNeigh] = new[] { "horse_neigh" },
             [Sfx.HorseSpawn] = new[] { "horse_spawn" },
             [Sfx.EmotePop] = new[] { "emote_pop" },
+            [Sfx.Kill1] = new[] { "kill_1" },
+            [Sfx.Kill2] = new[] { "kill_2" },
+            [Sfx.Kill3] = new[] { "kill_3" },
+            [Sfx.Kill4] = new[] { "kill_4" },
+            [Sfx.Kill5] = new[] { "kill_5" },
         };
 
         static GameAudio instance;

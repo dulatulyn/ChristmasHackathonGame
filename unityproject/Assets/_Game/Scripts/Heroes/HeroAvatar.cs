@@ -51,6 +51,14 @@ namespace Christmas.Heroes
             Weapon = GetComponent<Combat.HeroWeapon>();
             Abilities = GetComponent<HeroAbilities>();
             if (!Application.isBatchMode && GetComponent<Audio.HeroAudio>() == null) gameObject.AddComponent<Audio.HeroAudio>();
+            if (!Application.isBatchMode && GetComponent<Emotes.HeroEmotes>() == null) gameObject.AddComponent<Emotes.HeroEmotes>();
+        }
+
+        [Rpc(SendTo.Everyone)]
+        public void EmoteRpc(int index)
+        {
+            var emotes = GetComponent<Emotes.HeroEmotes>();
+            if (emotes != null) emotes.PlayLocal(index);
         }
 
         PlayerSession pendingSession;

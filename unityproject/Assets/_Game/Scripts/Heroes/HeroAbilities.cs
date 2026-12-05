@@ -119,7 +119,13 @@ namespace Christmas.Heroes
         void OwnerTick()
         {
             var cam = ThirdPersonCamera.Instance;
-            if (cam != null && avatar.IsLocalHuman) cam.FovOverride = State.Value == HeroState.Sniper && GameInput.AimHeld ? 20f : 0f;
+            if (cam != null && avatar.IsLocalHuman)
+            {
+                bool aiming = GameInput.AimHeld && avatar.Health.IsAlive;
+                cam.FovOverride = State.Value == HeroState.Sniper && aiming ? 20f
+                    : avatar.Hero.Value == HeroId.SnowMaiden && aiming && State.Value == HeroState.None ? 40f
+                    : 0f;
+            }
 
             if (State.Value == HeroState.Laser) BeamTarget.Value = AimSolver.LocalAimPoint(avatar, Def.ultimate.range);
             if (!CanAct()) return;
