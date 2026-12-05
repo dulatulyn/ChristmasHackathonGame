@@ -25,6 +25,7 @@ namespace Christmas.Net
         public string mode;
         public string owner;
         public bool online;
+        public bool quick;
     }
 
     [Serializable]
@@ -40,6 +41,7 @@ namespace Christmas.Net
         public string name;
         public string mode;
         public bool bots;
+        public bool quick;
         public string owner;
     }
 
@@ -64,6 +66,7 @@ namespace Christmas.Net
         public bool Full => Status != null && Status.max > 0 && Status.humans >= Status.max;
         public bool Joinable => (Online || Local) && !Full;
         public bool Deathmatch => Status != null && Status.mode == "dm";
+        public bool Quick => Status != null && Status.quick;
     }
 
     public class RoomDirectory : MonoBehaviour
@@ -113,13 +116,13 @@ namespace Christmas.Net
             return best;
         }
 
-        public void Create(string name, bool deathmatch, bool bots, string owner, Action<RoomEntry, string> done)
+        public void Create(string name, bool deathmatch, bool bots, bool quick, string owner, Action<RoomEntry, string> done)
         {
             if (Creating || settings == null) return;
-            StartCoroutine(CreateRoutine(name, deathmatch, bots, owner, done));
+            StartCoroutine(CreateRoutine(name, deathmatch, bots, quick, owner, done));
         }
 
-        IEnumerator CreateRoutine(string name, bool deathmatch, bool bots, string owner, Action<RoomEntry, string> done)
+        IEnumerator CreateRoutine(string name, bool deathmatch, bool bots, bool quick, string owner, Action<RoomEntry, string> done)
         {
             Creating = true;
             string baseUrl = BaseUrl(out _, out _);
@@ -130,7 +133,7 @@ namespace Christmas.Net
                 yield break;
             }
 
-            var body = JsonUtility.ToJson(new CreateRequest { name = name, mode = deathmatch ? "dm" : "gifts", bots = bots, owner = owner });
+            var body = JsonUtility.ToJson(new CreateRequest { name = name, mode = deathmatch ? "dm" : "gifts", bots = bots, quick = quick, owner = owner });
             using var request = new UnityWebRequest($"{baseUrl}/api/rooms", "POST");
             request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
             request.downloadHandler = new DownloadHandlerBuffer();

@@ -64,7 +64,7 @@ namespace Christmas.Combat
         {
             if (!IsSpawned || !IsOwner || Stats == null) return;
             TickReload();
-            if (avatar.IsBot.Value || !CanAct()) return;
+            if (avatar.AiControlled || !CanAct()) return;
 
             if (GameInput.ReloadPressed) StartReload();
             if (GameInput.FireHeld && !Blocked && !avatar.Abilities.BlocksWeapon) TryFire(AimSolver.LocalAimPoint(avatar, Stats.range));

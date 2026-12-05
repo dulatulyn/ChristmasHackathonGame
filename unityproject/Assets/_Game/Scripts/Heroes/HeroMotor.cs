@@ -463,7 +463,7 @@ namespace Christmas.Heroes
 
         void ReadIntent(out float yaw, out Vector2 move, out bool jump, out bool dash, out bool crouch)
         {
-            if (avatar.IsBot.Value)
+            if (avatar.AiControlled)
             {
                 yaw = BotYaw;
                 move = Mobile ? BotMoveInput : Vector2.zero;

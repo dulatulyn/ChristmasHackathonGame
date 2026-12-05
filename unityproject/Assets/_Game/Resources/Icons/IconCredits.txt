@@ -3,32 +3,30 @@ License: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - attribution 
 Suggested in-game credit line: "Icons by Lorc, Delapouite, Skoll, sbed, Caro Asercion, rihlsul, DarkZaitzev - game-icons.net, CC BY 3.0"
 
 our_file | icon name | author | source URL | license | why chosen
-nut_snap.png | Croc jaws | Lorc | https://game-icons.net/1x1/lorc/croc-jaws.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | snapping jaws (nutcracker bite)
-nut_mortar.png | Mortar | Delapouite | https://game-icons.net/1x1/delapouite/mortar.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | mortar
+nut_snap.png | Peanut | rihlsul | https://game-icons.net/1x1/rihlsul/peanut.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | peanut (nutcracker snap)
+nut_mortar.png | Firework rocket | Lorc | https://game-icons.net/1x1/lorc/firework-rocket.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | nut firework
 nut_barrage.png | Acorn | Lorc | https://game-icons.net/1x1/lorc/acorn.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | acorn
-mouse_bite.png | Fangs | Skoll | https://game-icons.net/1x1/skoll/fangs.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | fangs bite
+mouse_bite.png | Cheese wedge | Lorc | https://game-icons.net/1x1/lorc/cheese-wedge.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | cheesy bite
 mouse_snowball.png | Frozen orb | Lorc | https://game-icons.net/1x1/lorc/frozen-orb.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | frozen orb / snowball
 mouse_horde.png | Rat | Delapouite | https://game-icons.net/1x1/delapouite/rat.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | rat
-maiden_grenade.png | Ice bomb | Lorc | https://game-icons.net/1x1/lorc/ice-bomb.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | ice bomb
+maiden_grenade.png | Party popper | Delapouite | https://game-icons.net/1x1/delapouite/party-popper.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | snow popper
 maiden_rope.png | Grapple | Lorc | https://game-icons.net/1x1/lorc/grapple.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | grappling hook
-maiden_sniper.png | Crosshair | Delapouite | https://game-icons.net/1x1/delapouite/crosshair.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | sniper scope crosshair
+maiden_sniper.png | Frozen arrow | Lorc | https://game-icons.net/1x1/lorc/frozen-arrow.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | ice scope shot
 moroz_icewave.png | Ice spear | Lorc | https://game-icons.net/1x1/lorc/ice-spear.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | ice spikes erupting
-moroz_bomb.png | Sparky bomb | Lorc | https://game-icons.net/1x1/lorc/sparky-bomb.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | lit bomb
+moroz_bomb.png | Snow bottle | Lorc | https://game-icons.net/1x1/lorc/snow-bottle.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | snow bomb from the sack
 moroz_sleigh.png | Deer | Caro Asercion | https://game-icons.net/1x1/caro-asercion/deer.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | reindeer (no sleigh icon exists)
 tree_heal.png | Healing | Delapouite | https://game-icons.net/1x1/delapouite/healing.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | healing figure with plus signs
-tree_flash.png | Sparkles | Delapouite | https://game-icons.net/1x1/delapouite/sparkles.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | sparkles
+tree_flash.png | Party flags | Delapouite | https://game-icons.net/1x1/delapouite/party-flags.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | garland hook
 tree_laser.png | Laser precision | Lorc | https://game-icons.net/1x1/lorc/laser-precision.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | laser beam hitting star burst
-snowman_burst.png | Spiky explosion | Lorc | https://game-icons.net/1x1/lorc/spiky-explosion.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | explosion
+snowman_burst.png | Tension snowflake | Lorc | https://game-icons.net/1x1/lorc/tension-snowflake.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | snow burst
 snowman_drift.png | Melting ice cube | Delapouite | https://game-icons.net/1x1/delapouite/melting-ice-cube.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | melting ice / puddle
 snowman_ball.png | Boulder dash | Delapouite | https://game-icons.net/1x1/delapouite/boulder-dash.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | big rolling ball
 heart.png | Hearts | Skoll | https://game-icons.net/1x1/skoll/hearts.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | heart
 gift.png | Present | Delapouite | https://game-icons.net/1x1/delapouite/present.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | gift box
 snowflake.png | Snowflake 2 | Lorc | https://game-icons.net/1x1/lorc/snowflake-2.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | snowflake
-skull.png | Death skull | sbed | https://game-icons.net/1x1/sbed/death-skull.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | skull
+frozen.png | Frozen body | Delapouite | https://game-icons.net/1x1/delapouite/frozen-body.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | frozen hero (kill feed)
 dash.png | Sprint | Lorc | https://game-icons.net/1x1/lorc/sprint.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | sprinting figure
 slide.png | Skier | Delapouite | https://game-icons.net/1x1/delapouite/skier.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | figure sliding on skis
-reload.png | Reload gun barrel | Delapouite | https://game-icons.net/1x1/delapouite/reload-gun-barrel.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | revolver reload
-bullets.png | Bullets | Lorc | https://game-icons.net/1x1/lorc/bullets.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | bullets
 crown.png | Jewel crown | Delapouite | https://game-icons.net/1x1/delapouite/jewel-crown.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | crown
 star.png | Round star | Delapouite | https://game-icons.net/1x1/delapouite/round-star.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | 5-point star
 timer.png | Hourglass | Lorc | https://game-icons.net/1x1/lorc/hourglass.html | CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/) | hourglass

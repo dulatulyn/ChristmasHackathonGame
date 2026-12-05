@@ -53,6 +53,8 @@ namespace Christmas.Audio
         Kill3,
         Kill4,
         Kill5,
+        IceEncase,
+        IceShatter,
     }
 
     public enum MusicTrack
@@ -117,6 +119,8 @@ namespace Christmas.Audio
             [Sfx.Kill3] = new[] { "kill_3" },
             [Sfx.Kill4] = new[] { "kill_4" },
             [Sfx.Kill5] = new[] { "kill_5" },
+            [Sfx.IceEncase] = new[] { "ice_encase" },
+            [Sfx.IceShatter] = new[] { "ice_shatter" },
         };
 
         static GameAudio instance;

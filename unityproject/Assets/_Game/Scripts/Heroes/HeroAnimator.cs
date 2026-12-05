@@ -50,6 +50,8 @@ namespace Christmas.Heroes
         float squashDuration = 0.2f;
         Vector3 squashAmount;
 
+        HeroFreeze freeze;
+
         void Awake() => avatar = GetComponent<HeroAvatar>();
 
         void OnEnable()
@@ -96,6 +98,7 @@ namespace Christmas.Heroes
 
         void LateUpdate()
         {
+            if (freeze == null) freeze = GetComponent<HeroFreeze>();
             float dt = Mathf.Max(Time.deltaTime, 0.0001f);
             Vector3 velocity = (transform.position - lastPosition) / dt;
             lastPosition = transform.position;
@@ -123,7 +126,7 @@ namespace Christmas.Heroes
                 animator.SetBool(CrouchId, state == MoveState.Crouch);
                 animator.SetBool(SlideId, state == MoveState.Slide);
                 animator.SetBool(DashId, state == MoveState.Dash);
-                animator.SetBool(DeadId, avatar.Health.IsDead.Value);
+                animator.SetBool(DeadId, false);
             }
 
             ApplyPose(state, local, ratio, dt);
@@ -283,7 +286,7 @@ namespace Christmas.Heroes
                 hop = Vector3.up * (GameMode.HorseSystem.SeatHeight + Mathf.Abs(Mathf.Sin(rock * Mathf.Deg2Rad * 3f)) * 0.05f);
             }
             model.localRotation = trickRotation * lean * sway;
-            model.localPosition = pivot - trickRotation * pivot + hop;
+            model.localPosition = pivot - trickRotation * pivot + hop - Vector3.up * (freeze != null ? freeze.Drop : 0f);
             model.localScale = scale;
         }
 

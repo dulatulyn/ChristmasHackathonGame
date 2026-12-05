@@ -18,10 +18,14 @@ namespace Christmas.Core
         bool show;
         GUIStyle style;
 
+        public static bool CaptureMode { get; private set; }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
             if (Application.isBatchMode) return;
+            CaptureMode = (Application.absoluteURL ?? "").Contains("capture=1") || CommandLine.Has("-capture");
+            if (CaptureMode) Time.captureFramerate = 30;
             var go = new GameObject("AdaptiveQuality");
             DontDestroyOnLoad(go);
             go.AddComponent<AdaptiveQuality>();
@@ -38,6 +42,11 @@ namespace Christmas.Core
             elapsed = 0f;
             frames = 0;
             if (Application.isEditor || GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset asset) return;
+            if (CaptureMode)
+            {
+                asset.renderScale = 1f;
+                return;
+            }
 
             float scale = asset.renderScale;
             if (fps < lowFps) scale -= 0.1f;

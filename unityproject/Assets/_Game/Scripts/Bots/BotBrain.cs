@@ -39,7 +39,7 @@ namespace Christmas.Bots
         Goal goal;
         HeroAvatar enemy;
 
-        bool Active => IsServer && IsSpawned && avatar != null && avatar.IsBot.Value;
+        bool Active => IsServer && IsSpawned && avatar != null && avatar.AiControlled;
 
         void Awake()
         {

@@ -183,7 +183,6 @@ namespace Christmas.Audio
         void OnDeadChanged(bool dead)
         {
             if (!dead) return;
-            GameAudio.Play(Sfx.Death, Chest, 0.9f, 45f);
             Say("death", 1f, false);
         }
 

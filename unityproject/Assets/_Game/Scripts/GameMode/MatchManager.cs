@@ -27,6 +27,11 @@ namespace Christmas.GameMode
     {
         const float PickupRadius = 1.7f;
         const float WarmupMinimum = 8f;
+        const float QuickWarmupMinimum = 4f;
+        const float QuickRoundDuration = 75f;
+        const float QuickOvertime = 20f;
+        const float QuickDeathmatchDuration = 120f;
+        const int QuickKillTarget = 10;
         const float MatchOverDuration = 15f;
 
         [SerializeField] GameRules rules;
@@ -54,11 +59,18 @@ namespace Christmas.GameMode
         public readonly NetworkVariable<int> RedTotal = new();
         public readonly NetworkVariable<int> BlueTotal = new();
         public readonly NetworkVariable<int> MatchNumber = new();
+        public readonly NetworkVariable<bool> Quick = new();
 
         public static GameModeKind PendingMode { get; set; } = GameModeKind.Gifts;
         public static bool PendingBots { get; set; } = true;
+        public static bool PendingQuick { get; set; }
         public static bool IsDeathmatch => Instance != null && Instance.Mode.Value == GameModeKind.Deathmatch;
-        public int MaxRounds => Mathf.Max(1, rules.roundsToWin * 2 - 1);
+        public int MaxRounds => Quick.Value ? 1 : Mathf.Max(1, rules.roundsToWin * 2 - 1);
+        public int RoundsToWin => Quick.Value ? 1 : rules.roundsToWin;
+        public float RoundDuration => Quick.Value ? QuickRoundDuration : rules.roundDuration;
+        public float DeathmatchDuration => Quick.Value ? QuickDeathmatchDuration : rules.deathmatchDuration;
+        public int KillTarget => Quick.Value ? QuickKillTarget : rules.deathmatchKillTarget;
+        float OvertimeDuration => Quick.Value ? QuickOvertime : rules.overtimeDuration;
 
         readonly Dictionary<HeroAvatar, float> stealProgress = new();
         double warmupStartedAt;
@@ -98,11 +110,13 @@ namespace Christmas.GameMode
                 if (CommandLine.Has("-nobots")) BotsEnabled.Value = false;
                 RoomName.Value = new Unity.Collections.FixedString64Bytes(Truncate(CommandLine.Get("-name", ""), 40));
                 LobbyOwner.Value = new Unity.Collections.FixedString64Bytes(Truncate(CommandLine.Get("-owner", ""), 30));
+                Quick.Value = CommandLine.Get("-quick", "0") == "1";
             }
             else
             {
                 Mode.Value = PendingMode;
                 BotsEnabled.Value = PendingBots;
+                Quick.Value = PendingQuick;
             }
         }
 
@@ -158,16 +172,16 @@ namespace Christmas.GameMode
                     int players = CountActivePlayers();
                     bool bothTeams = Mode.Value == GameModeKind.Deathmatch ? HeroAvatar.All.Count > 1 : HasPlayers(Team.Red) && HasPlayers(Team.Blue);
                     WaitingForPlayers.Value = players == 0;
-                    if (players > 0 && now - warmupStartedAt > WarmupMinimum && (bothTeams || now - warmupStartedAt > 20f))
+                    if (players > 0 && now - warmupStartedAt > (Quick.Value ? QuickWarmupMinimum : WarmupMinimum) && (bothTeams || now - warmupStartedAt > 20f))
                         StartMatch();
                     break;
 
                 case MatchPhase.Countdown:
-                    if (now >= PhaseEndsAt.Value) SetPhase(MatchPhase.Playing, Mode.Value == GameModeKind.Deathmatch ? rules.deathmatchDuration : rules.roundDuration);
+                    if (now >= PhaseEndsAt.Value) SetPhase(MatchPhase.Playing, Mode.Value == GameModeKind.Deathmatch ? DeathmatchDuration : RoundDuration);
                     break;
 
                 case MatchPhase.Playing when Mode.Value == GameModeKind.Deathmatch:
-                    if (now >= PhaseEndsAt.Value || TopKills(out _) >= rules.deathmatchKillTarget) EndDeathmatch();
+                    if (now >= PhaseEndsAt.Value || TopKills(out _) >= KillTarget) EndDeathmatch();
                     break;
 
                 case MatchPhase.Playing:
@@ -179,10 +193,10 @@ namespace Christmas.GameMode
                     }
                     else if (now >= PhaseEndsAt.Value)
                     {
-                        if (RedGifts.Value == BlueGifts.Value && rules.overtimeDuration > 0f)
+                        if (RedGifts.Value == BlueGifts.Value && OvertimeDuration > 0f)
                         {
                             Overtime.Value = true;
-                            PhaseEndsAt.Value = now + rules.overtimeDuration;
+                            PhaseEndsAt.Value = now + OvertimeDuration;
                         }
                         else
                         {
@@ -193,7 +207,7 @@ namespace Christmas.GameMode
 
                 case MatchPhase.RoundOver:
                     if (now < PhaseEndsAt.Value) break;
-                    if (RedRounds.Value >= rules.roundsToWin || BlueRounds.Value >= rules.roundsToWin || Round.Value >= MaxRounds) EndMatch();
+                    if (RedRounds.Value >= RoundsToWin || BlueRounds.Value >= RoundsToWin || Round.Value >= MaxRounds) EndMatch();
                     else StartRound();
                     break;
 

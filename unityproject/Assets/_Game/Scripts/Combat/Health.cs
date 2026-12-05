@@ -164,15 +164,7 @@ namespace Christmas.Combat
         void ApplyDeadState(bool dead)
         {
             if (controller != null) controller.enabled = !dead;
-            StopAllCoroutines();
-            if (dead && isActiveAndEnabled && avatar.ModelRoot != null && avatar.HasCustomModel) StartCoroutine(HideAfter(1.4f));
-            else SetVisible(!dead);
-        }
-
-        System.Collections.IEnumerator HideAfter(float delay)
-        {
-            yield return new WaitForSeconds(delay);
-            if (IsDead.Value) SetVisible(false);
+            if (!dead) SetVisible(true);
         }
 
         void SetVisible(bool visible)

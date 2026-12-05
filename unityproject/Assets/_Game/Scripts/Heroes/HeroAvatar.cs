@@ -42,6 +42,19 @@ namespace Christmas.Heroes
         Renderer[] placeholderRenderers;
         public Transform AimOrigin => aimOrigin != null ? aimOrigin : transform;
         public bool IsLocalHuman => IsOwner && !IsBot.Value;
+        public bool AiControlled => IsBot.Value || (Autopilot && IsOwner && IsServer);
+
+        public static bool Autopilot { get; private set; }
+        public static string AutopilotHero { get; private set; } = "";
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void ReadAutopilot()
+        {
+            string url = Application.absoluteURL ?? "";
+            Autopilot = url.Contains("autopilot=1") || CommandLine.Has("-autopilot");
+            var hero = System.Text.RegularExpressions.Regex.Match(url, "hero=([A-Za-z]+)");
+            AutopilotHero = hero.Success ? hero.Groups[1].Value : CommandLine.Get("-autopilotHero", "");
+        }
 
         void Awake()
         {
@@ -50,6 +63,7 @@ namespace Christmas.Heroes
             Status = GetComponent<Combat.StatusEffects>();
             Weapon = GetComponent<Combat.HeroWeapon>();
             Abilities = GetComponent<HeroAbilities>();
+            if (!Application.isBatchMode && GetComponent<HeroFreeze>() == null) gameObject.AddComponent<HeroFreeze>();
             if (!Application.isBatchMode && GetComponent<Audio.HeroAudio>() == null) gameObject.AddComponent<Audio.HeroAudio>();
             if (!Application.isBatchMode && GetComponent<Emotes.HeroEmotes>() == null) gameObject.AddComponent<Emotes.HeroEmotes>();
         }

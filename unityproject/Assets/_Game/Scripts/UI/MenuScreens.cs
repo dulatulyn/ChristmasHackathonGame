@@ -77,6 +77,10 @@ namespace Christmas.UI
         InputField lobbyName;
         bool lobbyDeathmatch;
         bool lobbyBots = true;
+        bool lobbyQuick;
+        Text lobbyQuickLabel;
+        Text quickLabel;
+        Text resultsWish;
         Text lobbyModeLabel;
         Text lobbyBotsLabel;
         Text lobbyStatus;
@@ -217,8 +221,9 @@ namespace Christmas.UI
             Localized(UiKit.Button(card, "PlayOnline", "", UiKit.Berry, UiKit.Gold, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -128f), new Vector2(460f, 82f), QuickPlay, 30).GetComponentInChildren<Text>(), "play_online");
             Localized(UiKit.Button(card, "Servers", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -228f), new Vector2(460f, 64f), OpenRooms, 24).GetComponentInChildren<Text>(), "servers");
             Localized(UiKit.Button(card, "PlayBots", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -310f), new Vector2(460f, 64f), PlayWithBots, 24).GetComponentInChildren<Text>(), "play_bots");
+            quickLabel = UiKit.Button(card, "Quick", "", new Color(0.36f, 0.34f, 0.42f), UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -384f), new Vector2(460f, 52f), ToggleQuick, 20).GetComponentInChildren<Text>();
             if (Application.isEditor)
-                Localized(UiKit.Button(card, "Host", "", new Color(0.36f, 0.34f, 0.42f), UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -384f), new Vector2(360f, 48f), HostGame, 18).GetComponentInChildren<Text>(), "host");
+                Localized(UiKit.Button(screen, "Host", "", new Color(0.36f, 0.34f, 0.42f), UiKit.Cream, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(30f, 30f), new Vector2(240f, 48f), HostGame, 18).GetComponentInChildren<Text>(), "host");
             status = UiKit.Label(card, "Status", "", 18, UiKit.Berry, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -454f), new Vector2(500f, 26f), false, 0f);
 
             Localized(UiKit.Label(card, "LangLabel", "", 16, new Color(0.3f, 0.28f, 0.32f), TextAnchor.MiddleLeft, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-170f, 44f), new Vector2(120f, 30f), true, 0f), "language");
@@ -396,7 +401,8 @@ namespace Christmas.UI
             var header = UiKit.Panel(card, "Header", UiKit.Berry, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(760f, 90f), true, UiKit.Gold, 4f);
             resultsTitle = UiKit.Label(header, "Title", "", 46, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(730f, 76f), true, 0f);
             resultsScore = UiKit.Label(card, "Score", "", 26, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(920f, 40f), true, 0f);
-            resultsTable = UiKit.Label(card, "Table", "", 21, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(880f, 400f), false, 0f);
+            resultsWish = UiKit.Label(card, "Wish", "", 22, UiKit.Berry, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -124f), new Vector2(920f, 36f), true, 0f);
+            resultsTable = UiKit.Label(card, "Table", "", 21, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -168f), new Vector2(880f, 380f), false, 0f);
             resultsTable.supportRichText = true;
             resultsTable.lineSpacing = 1.15f;
             resultsFooter = UiKit.Label(card, "Footer", "", 19, new Color(0.35f, 0.3f, 0.38f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(900f, 30f), false, 0f);
@@ -427,11 +433,13 @@ namespace Christmas.UI
                 string winner = match.MatchWinnerName.Value.ToString();
                 resultsTitle.text = winner == local.DisplayName ? UiText.Get("you_won") : UiText.Format("dm_winner", string.IsNullOrEmpty(winner) ? "?" : winner.ToUpperInvariant());
                 resultsScore.text = UiText.Get("dm_title");
+                resultsWish.text = UiText.Get("wish_dm");
             }
             else
             {
                 var won = match.MatchWinner.Value;
                 resultsTitle.text = won == Team.None ? UiText.Get("draw") : won == local.Team.Value ? UiText.Get("you_won") : UiText.Get("you_lost");
+                resultsWish.text = won == Team.None ? UiText.Get("wish_draw") : UiText.Format("wish_granted", UiText.Get(won == Team.Red ? "wish_red" : "wish_blue"));
                 resultsScore.text = $"<color=#{ColorUtility.ToHtmlStringRGB(Team.Red.ToColor())}>{Team.Red.DisplayName()}</color>  {match.RedRounds.Value} : {match.BlueRounds.Value}  <color=#{ColorUtility.ToHtmlStringRGB(Team.Blue.ToColor())}>{Team.Blue.DisplayName()}</color>";
                 resultsScore.supportRichText = true;
             }
@@ -468,7 +476,7 @@ namespace Christmas.UI
         RectTransform BuildCreateLobby()
         {
             var screen = UiKit.Stretch("CreateLobby", root);
-            var card = UiKit.Panel(screen, "Card", UiKit.Cream, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(620f, 560f), true, UiKit.Berry, 6f);
+            var card = UiKit.Panel(screen, "Card", UiKit.Cream, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(620f, 610f), true, UiKit.Berry, 6f);
             var header = UiKit.Panel(card, "Header", UiKit.Berry, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(460f, 76f), true, UiKit.Gold, 4f);
             Localized(UiKit.Label(header, "Title", "", 34, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(440f, 64f), true, 0f), "create_title");
             Localized(UiKit.Label(card, "NameLabel", "", 18, new Color(0.3f, 0.28f, 0.32f), TextAnchor.MiddleLeft, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -78f), new Vector2(500f, 26f), true, 0f), "lobby_name");
@@ -477,6 +485,7 @@ namespace Christmas.UI
             Localized(UiKit.Label(card, "ModeLabel", "", 18, new Color(0.3f, 0.28f, 0.32f), TextAnchor.MiddleLeft, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -180f), new Vector2(500f, 26f), true, 0f), "mode");
             lobbyModeLabel = UiKit.Button(card, "Mode", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -198f), new Vector2(500f, 62f), () => { lobbyDeathmatch = !lobbyDeathmatch; UpdateLobbyLabels(); }, 22).GetComponentInChildren<Text>();
             lobbyBotsLabel = UiKit.Button(card, "Bots", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -276f), new Vector2(500f, 62f), () => { lobbyBots = !lobbyBots; UpdateLobbyLabels(); }, 22).GetComponentInChildren<Text>();
+            lobbyQuickLabel = UiKit.Button(card, "Quick", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -354f), new Vector2(500f, 62f), () => { lobbyQuick = !lobbyQuick; UpdateLobbyLabels(); }, 22).GetComponentInChildren<Text>();
             lobbyStatus = UiKit.Label(card, "Status", "", 18, UiKit.Berry, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(560f, 28f), false, 0f);
             Localized(UiKit.Button(card, "Create", "", UiKit.Berry, UiKit.Gold, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-130f, 62f), new Vector2(230f, 66f), SubmitLobby, 24).GetComponentInChildren<Text>(), "create");
             Localized(UiKit.Button(card, "Cancel", "", UiKit.PineDeep, UiKit.Cream, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(130f, 62f), new Vector2(230f, 66f), () => creatingLobby = false, 24).GetComponentInChildren<Text>(), "cancel");
@@ -487,6 +496,7 @@ namespace Christmas.UI
         {
             if (lobbyModeLabel != null) lobbyModeLabel.text = $"{UiText.Get("mode")}: {UiText.Get(lobbyDeathmatch ? "mode_dm" : "mode_gifts")}";
             if (lobbyBotsLabel != null) lobbyBotsLabel.text = UiText.Get(lobbyBots ? "bots_on" : "bots_off");
+            if (lobbyQuickLabel != null) lobbyQuickLabel.text = UiText.Get(lobbyQuick ? "match_quick" : "match_normal");
         }
 
         void SubmitLobby()
@@ -496,7 +506,7 @@ namespace Christmas.UI
             string name = lobbyName != null ? lobbyName.text.Trim() : "";
             if (string.IsNullOrEmpty(name)) name = UiText.Format("default_lobby", LocalProfile.Nickname);
             lobbyStatus.text = UiText.Get("creating");
-            directory.Create(name, lobbyDeathmatch, lobbyBots, LocalProfile.Nickname, OnLobbyCreated);
+            directory.Create(name, lobbyDeathmatch, lobbyBots, lobbyQuick, LocalProfile.Nickname, OnLobbyCreated);
         }
 
         void OnLobbyCreated(RoomEntry room, string error)
@@ -555,6 +565,8 @@ namespace Christmas.UI
             GameInput.GameplayBlocked = current != Screen.None || EmoteWheel.IsOpen;
             if (hud != null) hud.SetVisible(current is Screen.None or Screen.Pause && !MatchIntro.Playing);
 
+            if (quickLabel != null) quickLabel.text = UiText.Get(QuickPref ? "match_quick" : "match_normal");
+            if (HeroAvatar.Autopilot) DriveAutopilot();
             if (current == Screen.Server) UpdateServerInfo();
             if (current == Screen.Pause) UpdatePauseSettings();
             if (current == Screen.Results) UpdateResults();
@@ -703,6 +715,7 @@ namespace Christmas.UI
             SetNickname(nickname.text);
             browsingRooms = false;
             if (BotManager.Instance != null) BotManager.Instance.Enabled = true;
+            GameMode.MatchManager.PendingQuick = QuickPref;
             status.text = NetworkLauncher.Instance.StartOffline() ? "" : UiText.Get("failed");
         }
 
@@ -758,7 +771,7 @@ namespace Christmas.UI
             else
             {
                 status.text = UiText.Get("creating");
-                directory.Create(UiText.Format("default_lobby", LocalProfile.Nickname), false, true, LocalProfile.Nickname, OnLobbyCreated);
+                directory.Create(UiText.Format("default_lobby", LocalProfile.Nickname), false, true, QuickPref, LocalProfile.Nickname, OnLobbyCreated);
             }
         }
 
@@ -768,7 +781,47 @@ namespace Christmas.UI
             creatingLobby = true;
             if (lobbyName != null) lobbyName.text = UiText.Format("default_lobby", LocalProfile.Nickname);
             if (lobbyStatus != null) lobbyStatus.text = "";
+            lobbyQuick = QuickPref;
             UpdateLobbyLabels();
+        }
+
+        static bool QuickPref
+        {
+            get => PlayerPrefs.GetInt("quick_match", 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt("quick_match", value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        void ToggleQuick() => QuickPref = !QuickPref;
+
+        float autopilotNext = 2.5f;
+
+        void DriveAutopilot()
+        {
+            if (Time.unscaledTime < autopilotNext) return;
+            autopilotNext = Time.unscaledTime + 1f;
+            if (current == Screen.Main)
+            {
+                QuickPref = true;
+                PlayWithBots();
+                return;
+            }
+            if (current != Screen.HeroSelect) return;
+            var session = PlayerSession.Local;
+            if (session == null) return;
+            var order = new List<HeroId> { HeroId.SnowMaiden, HeroId.Snowman, HeroId.DedMoroz, HeroId.ChristmasTree, HeroId.Nutcracker, HeroId.MouseKing };
+            if (System.Enum.TryParse(HeroAvatar.AutopilotHero, true, out HeroId wanted)) order.Insert(0, wanted);
+            foreach (var hero in order)
+            {
+                var holder = PlayerSession.HolderOf(hero, session.Team.Value, session);
+                if (!PlayerSession.IsHeroAllowed(hero, session.Team.Value) || (holder != null && !holder.IsBot.Value)) continue;
+                Select(hero);
+                Fight();
+                return;
+            }
         }
 
         void ToggleBots()
@@ -839,7 +892,7 @@ namespace Christmas.UI
             if (entry.Full) info += " · " + UiText.Get("room_full");
             else if (entry.Status.bots > 0) info += " · " + string.Format(UiText.Get("room_bots"), entry.Status.bots);
             else if (entry.Status.noBots) info += " · " + UiText.Get("bots_off");
-            info = UiText.Get(entry.Deathmatch ? "room_mode_dm" : "room_mode_gifts") + " · " + info;
+            info = UiText.Get(entry.Deathmatch ? "room_mode_dm" : "room_mode_gifts") + (entry.Quick ? " · " + UiText.Get("room_quick") : "") + " · " + info;
             if (!string.IsNullOrEmpty(entry.Status.owner)) info += " · " + UiText.Format("room_owner", entry.Status.owner);
             return info;
         }
@@ -849,6 +902,7 @@ namespace Christmas.UI
             SetNickname(nickname.text);
             browsingRooms = false;
             if (BotManager.Instance != null) BotManager.Instance.Enabled = false;
+            GameMode.MatchManager.PendingQuick = QuickPref;
             status.text = NetworkLauncher.Instance.StartHost() ? "" : UiText.Get("failed");
         }
 

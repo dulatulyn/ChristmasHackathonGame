@@ -18,6 +18,7 @@ namespace Christmas.UI
         }
 
         public static bool Playing { get; private set; }
+        public static float NarrationUntil { get; private set; }
 
         RectTransform root;
         CanvasGroup group;
@@ -26,6 +27,7 @@ namespace Christmas.UI
         Text teamTitle;
         Text teamSub;
         Text roster;
+        Text caption;
         int shownForMatch = -1;
         float startTime;
         float duration;
@@ -54,7 +56,8 @@ namespace Christmas.UI
             topBar = UiKit.Image(root, "Top", null, Color.black, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(4000f, 130f)).rectTransform;
             bottomBar = UiKit.Image(root, "Bottom", null, Color.black, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(4000f, 170f)).rectTransform;
             teamTitle = UiKit.Label(root, "Team", "", 64, Color.white, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(90f, 60f), new Vector2(1100f, 80f), true, 4f);
-            teamSub = UiKit.Label(root, "Sub", "", 24, UiKit.Gold, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(94f, 128f), new Vector2(900f, 32f), true, 2f);
+            teamSub = UiKit.Label(root, "Sub", "", 24, UiKit.Gold, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(94f, 128f), new Vector2(1250f, 32f), true, 2f);
+            caption = UiKit.Label(topBar, "Caption", "", 32, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -4f), new Vector2(1700f, 70f), true, 2f);
             roster = UiKit.Label(root, "Roster", "", 26, UiKit.Cream, TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-90f, 30f), new Vector2(900f, 130f), false, 2f);
             roster.supportRichText = true;
         }
@@ -118,6 +121,9 @@ namespace Christmas.UI
             Playing = true;
             ThirdPersonCamera.Instance.Cinematic = true;
             Audio.GameAudio.PlayUi(Audio.Sfx.RoundStart, 0.5f);
+            caption.text = UiText.Get("contest");
+            float narration = Audio.GameAudio.PlayVoice("narrator_contest", null, 1f);
+            NarrationUntil = Time.time + Mathf.Max(0f, narration);
         }
 
         void End(ThirdPersonCamera cam, HeroAvatar local)
@@ -167,7 +173,7 @@ namespace Christmas.UI
             bool ours = team == local.Team.Value;
             teamTitle.text = team.DisplayName().ToUpperInvariant();
             teamTitle.color = Color.Lerp(team.ToColor(), Color.white, 0.25f);
-            teamSub.text = UiText.Get(ours ? "intro_your_team" : "intro_enemy_team");
+            teamSub.text = UiText.Get(ours ? "intro_your_team" : "intro_enemy_team") + "   ·   " + UiText.Format("wish_label", UiText.Get(team == Team.Red ? "wish_red" : "wish_blue"));
             var sb = new System.Text.StringBuilder();
             foreach (var avatar in HeroAvatar.All)
             {

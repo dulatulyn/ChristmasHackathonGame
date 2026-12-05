@@ -62,6 +62,7 @@ namespace Christmas.Net
                 status.owner = status.lobby;
                 status.name = match.RoomName.Value.ToString();
                 status.mode = match.Mode.Value == GameModeKind.Deathmatch ? "dm" : "gifts";
+                status.quick = match.Quick.Value;
             }
 
             try

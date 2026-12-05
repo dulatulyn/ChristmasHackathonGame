@@ -197,9 +197,9 @@ namespace Christmas.UI
             killBanner = UiKit.Rect("KillBanner", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -170f), new Vector2(420f, 190f));
             killBannerGroup = killBanner.gameObject.AddComponent<CanvasGroup>();
             killRing = UiKit.Image(killBanner, "Ring", UiKit.Ring, UiKit.Gold, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -54f), new Vector2(104f, 104f));
-            UiKit.Image(killBanner, "Disc", UiKit.Circle, new Color(0.55f, 0.06f, 0.1f, 0.95f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -54f), new Vector2(86f, 86f));
-            var skull = UiKit.Icon("skull");
-            killEmblem = UiKit.Image(killBanner, "Emblem", skull != null ? skull : UiKit.Snowflake, Color.white, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -54f), new Vector2(54f, 54f));
+            UiKit.Image(killBanner, "Disc", UiKit.Circle, new Color(0.16f, 0.5f, 0.86f, 0.95f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -54f), new Vector2(86f, 86f));
+            var frozen = UiKit.Icon("frozen");
+            killEmblem = UiKit.Image(killBanner, "Emblem", frozen != null ? frozen : UiKit.Snowflake, Color.white, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -54f), new Vector2(54f, 54f));
             killEmblem.preserveAspect = true;
             for (int i = 0; i < 5; i++)
             {
@@ -441,11 +441,11 @@ namespace Christmas.UI
 
         void BuildHint()
         {
-            var rect = UiKit.Panel(root, "Hint", UiKit.Cream, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 40f), new Vector2(400f, 310f), true, UiKit.PineDeep, 5f);
+            var rect = UiKit.Panel(root, "Hint", UiKit.Cream, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 40f), new Vector2(400f, 376f), true, UiKit.PineDeep, 5f);
             hint = rect.gameObject.AddComponent<CanvasGroup>();
             UiKit.Image(rect, "Header", UiKit.Rounded, UiKit.PineDeep, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(370f, 40f), true);
             LocalizedLabel.Bind(UiKit.Label(rect, "Title", "", 22, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(360f, 36f), true, 0f), "how_to_play");
-            hintBody = UiKit.Label(rect, "Body", "", 16, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -64f), new Vector2(350f, 230f), false, 0f);
+            hintBody = UiKit.Label(rect, "Body", "", 16, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -64f), new Vector2(350f, 296f), false, 0f);
             hintBody.lineSpacing = 1.05f;
         }
 
@@ -583,7 +583,7 @@ namespace Christmas.UI
                 _ => UiText.Get("match_over"),
             };
 
-            int toWin = match.Rules.roundsToWin;
+            int toWin = match.RoundsToWin;
             for (int i = 0; i < redPips.Count; i++)
             {
                 redPips[i].gameObject.SetActive(i < toWin);
@@ -812,7 +812,7 @@ namespace Christmas.UI
                 {
                     case MatchPhase.Countdown:
                         title = seconds > 0 ? seconds.ToString() : UiText.Get("go");
-                        sub = MatchManager.IsDeathmatch ? UiText.Format("dm_sub", match.Rules.deathmatchKillTarget) : UiText.Format("round_sub", match.Round.Value, match.MaxRounds);
+                        sub = MatchManager.IsDeathmatch ? UiText.Format("dm_sub", match.KillTarget) : UiText.Format("round_sub", match.Round.Value, match.MaxRounds);
                         break;
                     case MatchPhase.RoundOver:
                         title = match.LastWinner.Value == Team.None ? UiText.Get("draw") : UiText.Format("round_won", match.LastWinner.Value.DisplayName().ToUpperInvariant());
@@ -841,9 +841,9 @@ namespace Christmas.UI
         {
             var match = MatchManager.Instance;
             bool show = match == null || match.Phase.Value is MatchPhase.Warmup or MatchPhase.Countdown
-                || (match.Phase.Value == MatchPhase.Playing && match.Round.Value == 1 && match.Rules.roundDuration - match.PhaseRemaining < 25f);
+                || (match.Phase.Value == MatchPhase.Playing && match.Round.Value == 1 && match.RoundDuration - match.PhaseRemaining < 25f);
             hint.alpha = Mathf.MoveTowards(hint.alpha, show ? 1f : 0f, Time.deltaTime * 2f);
-            if (hint.alpha > 0f) hintBody.text = UiText.Get(MatchManager.IsDeathmatch ? "hint_body_dm" : "hint_body");
+            if (hint.alpha > 0f) hintBody.text = MatchManager.IsDeathmatch ? UiText.Format("hint_body_dm", match != null ? match.KillTarget : 20) : UiText.Get("hint_body");
         }
 
         void UpdateScoreboard()
@@ -947,12 +947,12 @@ namespace Christmas.UI
             UiKit.Image(entry, "Border", UiKit.Rounded, involved ? UiKit.Gold : new Color(0f, 0f, 0f, 0.55f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(560f, 48f), true);
             UiKit.Image(entry, "KillerBack", UiKit.Rounded, Darken(killerColor), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-283f, 0f), new Vector2(273f, 42f), true);
             UiKit.Image(entry, "VictimBack", UiKit.Rounded, Darken(victimColor), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-3f, 0f), new Vector2(240f, 42f), true);
-            UiKit.Image(entry, "IconBack", UiKit.Circle, new Color(0.05f, 0.05f, 0.08f, 0.95f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-263f, 0f), new Vector2(40f, 40f));
+            UiKit.Image(entry, "IconBack", UiKit.Circle, new Color(0.16f, 0.5f, 0.86f, 0.95f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-263f, 0f), new Vector2(40f, 40f));
             bool suicide = killer == null || killer == victim;
             if (!suicide)
                 UiKit.Label(entry, "Killer", NameOf(killer), 20, Color.white, TextAnchor.MiddleRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-292f, 0f), new Vector2(250f, 38f), true, 1.5f);
-            var skull = UiKit.Icon("skull");
-            UiKit.Image(entry, "Icon", skull != null ? skull : UiKit.Snowflake, Color.white, new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-263f, 0f), new Vector2(26f, 26f)).preserveAspect = true;
+            var frozen = UiKit.Icon("frozen");
+            UiKit.Image(entry, "Icon", frozen != null ? frozen : UiKit.Snowflake, Color.white, new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-263f, 0f), new Vector2(26f, 26f)).preserveAspect = true;
             UiKit.Label(entry, "Victim", NameOf(victim), 20, Color.white, TextAnchor.MiddleLeft, new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-236f, 0f), new Vector2(226f, 38f), true, 1.5f);
             feed.Insert(0, new FeedEntry { Rect = entry, Time = Time.time });
             while (feed.Count > 5)

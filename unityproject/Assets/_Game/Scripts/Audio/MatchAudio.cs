@@ -83,6 +83,10 @@ namespace Christmas.Audio
                         : match.MatchWinner.Value != Team.None && match.MatchWinner.Value == team;
                     if (won) GameAudio.PlayVictory();
                     else GameAudio.PlayUi(Sfx.RoundLose, 0.7f);
+                    StartCoroutine(GrantWish(MatchManager.IsDeathmatch ? "narrator_wish_dm"
+                        : match.MatchWinner.Value == Team.Red ? "narrator_wish_red"
+                        : match.MatchWinner.Value == Team.Blue ? "narrator_wish_blue"
+                        : "narrator_wish_draw"));
                     break;
             }
         }
@@ -135,7 +139,7 @@ namespace Christmas.Audio
         IEnumerator Banter(HeroAvatar local, int seed)
         {
             yield return new WaitForSeconds(0.6f);
-            while (MatchIntro.Playing) yield return null;
+            while (MatchIntro.Playing || Time.time < MatchIntro.NarrationUntil) yield return null;
             yield return new WaitForSeconds(0.3f);
             var heroes = new Dictionary<HeroId, HeroAvatar>();
             foreach (var avatar in HeroAvatar.All)
@@ -165,6 +169,12 @@ namespace Christmas.Audio
             yield return new WaitForSeconds(0.25f);
             yield return Speak(heroes[chosen.Second], chosen.Reply);
             banter = null;
+        }
+
+        static IEnumerator GrantWish(string clip)
+        {
+            yield return new WaitForSeconds(1.8f);
+            GameAudio.PlayVoice(clip, null, 1f);
         }
 
         static IEnumerator Speak(HeroAvatar speaker, VoiceLine line)

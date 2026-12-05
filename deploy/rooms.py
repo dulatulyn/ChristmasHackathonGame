@@ -45,6 +45,7 @@ def listing():
             "room": index,
             "name": room["name"],
             "mode": room["mode"],
+            "quick": room.get("quick", False),
             "owner": room["owner"],
             "noBots": not room["bots"],
             "humans": status.get("humans", 0),
@@ -62,7 +63,7 @@ def listing():
     return {"rooms": result, "max": MAX_ROOMS}
 
 
-def spawn(name, mode, bots, owner):
+def spawn(name, mode, bots, owner, quick):
     with lock:
         free = next((i for i in range(1, MAX_ROOMS + 1) if i not in rooms), None)
         if free is None:
@@ -77,9 +78,10 @@ def spawn(name, mode, bots, owner):
             "-logFile", os.path.join(LOGS, f"room{free}.log"),
             "-mode", mode, "-bots", "1" if bots else "0",
             "-name", name, "-owner", owner, "-idle", IDLE,
+            "-quick", "1" if quick else "0",
         ]
         process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=os.path.dirname(BINARY))
-        rooms[free] = {"process": process, "name": name, "mode": mode, "bots": bots, "owner": owner, "started": time.time()}
+        rooms[free] = {"process": process, "name": name, "mode": mode, "bots": bots, "quick": quick, "owner": owner, "started": time.time()}
         return free
 
 
@@ -149,7 +151,8 @@ class Handler(BaseHTTPRequestHandler):
         owner = clean(data.get("owner"), 16) or "?"
         mode = "dm" if data.get("mode") == "dm" else "gifts"
         bots = bool(data.get("bots", True))
-        index = spawn(name, mode, bots, owner)
+        quick = bool(data.get("quick", False))
+        index = spawn(name, mode, bots, owner, quick)
         if index is None:
             self.reply(503, {"error": "busy"})
             return

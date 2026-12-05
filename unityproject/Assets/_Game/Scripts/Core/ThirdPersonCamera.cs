@@ -97,6 +97,11 @@ namespace Christmas.Core
                 Yaw = Mathf.Repeat(Yaw + delta.x, 360f);
                 Pitch = Mathf.Clamp(Pitch - delta.y, minPitch, maxPitch);
             }
+            if (local != null && Target == local.transform && local.AiControlled)
+            {
+                Yaw = Mathf.LerpAngle(Yaw, local.Motor.BotYaw, 1f - Mathf.Exp(-3f * Time.deltaTime));
+                Pitch = Mathf.Lerp(Pitch, 12f, 1f - Mathf.Exp(-2f * Time.deltaTime));
+            }
 
             emoteBlend = Mathf.MoveTowards(emoteBlend, EmoteView ? 1f : 0f, Time.deltaTime * 2.5f);
             float smooth = emoteBlend * emoteBlend * (3f - 2f * emoteBlend);
