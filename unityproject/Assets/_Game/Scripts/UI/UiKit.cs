@@ -23,6 +23,7 @@ namespace Christmas.UI
         static Sprite rounded;
         static Sprite circle;
         static Sprite ring;
+        static Sprite thickRing;
         static Sprite candyStripe;
         static Sprite snowflake;
         static Font display;
@@ -31,6 +32,7 @@ namespace Christmas.UI
         public static Sprite Rounded => rounded != null ? rounded : rounded = BuildRounded(64, 18);
         public static Sprite Circle => circle != null ? circle : circle = BuildCircle(128, 1f, 0f);
         public static Sprite Ring => ring != null ? ring : ring = BuildCircle(128, 1f, 0.82f);
+        public static Sprite ThickRing => thickRing != null ? thickRing : thickRing = BuildCircle(512, 1f, 0.46f);
         public static Sprite CandyStripe => candyStripe != null ? candyStripe : candyStripe = BuildStripes(64);
         public static Sprite Snowflake => snowflake != null ? snowflake : snowflake = BuildSnowflake(96);
 

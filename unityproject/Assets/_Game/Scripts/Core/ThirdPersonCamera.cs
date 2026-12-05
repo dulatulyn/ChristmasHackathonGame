@@ -38,6 +38,8 @@ namespace Christmas.Core
         public float Pitch { get; private set; } = 10f;
         public Transform Target { get; set; }
         public bool Cinematic { get; set; }
+        public bool EmoteView { get; set; }
+        float emoteBlend;
         public float FovOverride { get; set; }
         public Camera Camera { get; private set; }
         public Ray AimRay => new(transform.position, transform.forward);
@@ -96,10 +98,15 @@ namespace Christmas.Core
                 Pitch = Mathf.Clamp(Pitch - delta.y, minPitch, maxPitch);
             }
 
-            Quaternion rotation = Quaternion.Euler(Pitch, Yaw, 0f);
-            Vector3 pivot = Target.position + Quaternion.Euler(0f, Yaw, 0f) * (shoulderOffset - Vector3.up * heightDrop) + Vector3.up * (extraDistance * 0.4f);
+            emoteBlend = Mathf.MoveTowards(emoteBlend, EmoteView ? 1f : 0f, Time.deltaTime * 2.5f);
+            float smooth = emoteBlend * emoteBlend * (3f - 2f * emoteBlend);
+            float viewYaw = Yaw + 160f * smooth;
+            float viewPitch = Mathf.Lerp(Pitch, 8f, smooth);
+            Quaternion rotation = Quaternion.Euler(viewPitch, viewYaw, 0f);
+            Vector3 shoulder = Vector3.Lerp(shoulderOffset, new Vector3(0f, 1.25f, 0f), smooth);
+            Vector3 pivot = Target.position + Quaternion.Euler(0f, viewYaw, 0f) * (shoulder - Vector3.up * heightDrop) + Vector3.up * (extraDistance * 0.4f);
             Vector3 back = rotation * Vector3.back;
-            float wanted = distance + extraDistance;
+            float wanted = distance + extraDistance + smooth * 0.8f;
             float actualDistance = wanted;
             if (Physics.SphereCast(pivot, collisionRadius, back, out var hit, wanted, collisionMask, QueryTriggerInteraction.Ignore))
             {

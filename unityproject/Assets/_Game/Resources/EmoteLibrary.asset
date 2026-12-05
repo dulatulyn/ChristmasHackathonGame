@@ -13,202 +13,220 @@ MonoBehaviour:
   m_Name: EmoteLibrary
   m_EditorClassIdentifier: Assembly-CSharp::Christmas.Emotes.EmoteLibrary
   emotes:
-  - key: dance
+  - key: dance_gangnam
     name:
-      ru: "\u0422\u0430\u043D\u0435\u0446"
-      kk: "\u0411\u0438"
-      en: Dance
-    clip: {fileID: 8800687838965813479, guid: c4caea4a15add4144bc28ac3fb4d932a, type: 3}
+      ru: "\u0413\u0430\u043D\u0433\u043D\u0430\u043C \u0441\u0442\u0430\u0439\u043B"
+      kk: "\u0413\u0430\u043D\u0433\u043D\u0430\u043C \u0441\u0442\u0430\u0439\u043B"
+      en: Gangnam Style
+    clip: {fileID: -203655887218126122, guid: 723fecd5a780b4917a2913a2f41a047b, type: 3}
+    loop: 1
+    duration: 12
+    style: 1
+  - key: dance_macarena
+    name:
+      ru: "\u041C\u0430\u043A\u0430\u0440\u0435\u043D\u0430"
+      kk: "\u041C\u0430\u043A\u0430\u0440\u0435\u043D\u0430"
+      en: Macarena
+    clip: {fileID: -203655887218126122, guid: 07a23d9cf02d743869cfc32623361b9e, type: 3}
+    loop: 1
+    duration: 12
+    style: 2
+  - key: dance_ymca
+    name:
+      ru: YMCA
+      kk: YMCA
+      en: YMCA
+    clip: {fileID: -203655887218126122, guid: 52b8a37d5d9664ec99e87c27d0b90447, type: 3}
+    loop: 1
+    duration: 9
+    style: 1
+  - key: dance_chicken
+    name:
+      ru: "\u0426\u044B\u043F\u043B\u0451\u043D\u043E\u043A"
+      kk: "\u0411\u0430\u043B\u0430\u043F\u0430\u043D"
+      en: Chicken Dance
+    clip: {fileID: -203655887218126122, guid: 5480ed5f03c8f4343b475602d9c62234, type: 3}
+    loop: 1
+    duration: 9.533334
+    style: 4
+  - key: dance_twist
+    name:
+      ru: "\u0422\u0432\u0438\u0441\u0442"
+      kk: "\u0422\u0432\u0438\u0441\u0442"
+      en: Twist
+    clip: {fileID: -203655887218126122, guid: cf69f64b707b145d2be5299232d11261, type: 3}
+    loop: 1
+    duration: 12
+    style: 2
+  - key: dance_robot
+    name:
+      ru: "\u0420\u043E\u0431\u043E\u0442"
+      kk: "\u0420\u043E\u0431\u043E\u0442"
+      en: Robot
+    clip: {fileID: -203655887218126122, guid: 6f115df1abada408ba3bd4b7e7bdbcd7, type: 3}
+    loop: 1
+    duration: 12
+    style: 4
+  - key: dance_thriller
+    name:
+      ru: "\u0422\u0440\u0438\u043B\u043B\u0435\u0440"
+      kk: "\u0422\u0440\u0438\u043B\u043B\u0435\u0440"
+      en: Thriller
+    clip: {fileID: -203655887218126122, guid: 52f5bc8cec9484bbaa901d2cf3e51349, type: 3}
+    loop: 1
+    duration: 12
+    style: 2
+  - key: dance_moonwalk
+    name:
+      ru: "\u041B\u0443\u043D\u043D\u0430\u044F \u043F\u043E\u0445\u043E\u0434\u043A\u0430"
+      kk: "\u0410\u0439 \u0436\u04AF\u0440\u0456\u0441\u0456"
+      en: Moonwalk
+    clip: {fileID: -203655887218126122, guid: 6dce128d4f685454a993d47c91080790, type: 3}
+    loop: 1
+    duration: 12
+    style: 0
+  - key: dance_runningman
+    name:
+      ru: "\u0420\u0430\u043D\u043D\u0438\u043D\u0433 \u043C\u044D\u043D"
+      kk: "\u0420\u0430\u043D\u043D\u0438\u043D\u0433 \u043C\u044D\u043D"
+      en: Running Man
+    clip: {fileID: -203655887218126122, guid: cb32243bc6b5946e381c20db5fbee3ce, type: 3}
+    loop: 1
+    duration: 12
+    style: 1
+  - key: dance_shuffle
+    name:
+      ru: "\u0428\u0430\u0444\u0444\u043B"
+      kk: "\u0428\u0430\u0444\u0444\u043B"
+      en: Shuffle
+    clip: {fileID: -203655887218126122, guid: dc2431e4da1af48fbb5592f1c22167a2, type: 3}
+    loop: 1
+    duration: 12
+    style: 1
+  - key: dance_samba
+    name:
+      ru: "\u0421\u0430\u043C\u0431\u0430"
+      kk: "\u0421\u0430\u043C\u0431\u0430"
+      en: Samba
+    clip: {fileID: -203655887218126122, guid: d3a0fb708905349be8cf7f194b5d39db, type: 3}
+    loop: 1
+    duration: 12
+    style: 2
+  - key: dance_salsa
+    name:
+      ru: "\u0421\u0430\u043B\u044C\u0441\u0430"
+      kk: "\u0421\u0430\u043B\u044C\u0441\u0430"
+      en: Salsa
+    clip: {fileID: -203655887218126122, guid: 639d6d8349c36436a8245442969d18f5, type: 3}
     loop: 1
     duration: 6
     style: 0
-  - key: yes
+  - key: dance_charleston
     name:
-      ru: "\u0414\u0430!"
-      kk: "\u0418\u04D9!"
-      en: Yes!
-    clip: {fileID: -4234491588545506125, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
-    loop: 0
-    duration: 2.5
-    style: 3
-  - key: no
+      ru: "\u0427\u0430\u0440\u043B\u044C\u0441\u0442\u043E\u043D"
+      kk: "\u0427\u0430\u0440\u043B\u044C\u0441\u0442\u043E\u043D"
+      en: Charleston
+    clip: {fileID: -203655887218126122, guid: 25a4baedf1ce64069859c70f4ef15499, type: 3}
+    loop: 1
+    duration: 6
+    style: 1
+  - key: dance_belly
     name:
-      ru: "\u041D\u0435\u0442-\u043D\u0435\u0442"
-      kk: "\u0416\u043E\u049B-\u0436\u043E\u049B"
-      en: Nope
-    clip: {fileID: 5000254507835852519, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
-    loop: 0
-    duration: 2.5
+      ru: "\u0422\u0430\u043D\u0435\u0446 \u0436\u0438\u0432\u043E\u0442\u0430"
+      kk: "\u0406\u0448 \u0431\u0438\u0456"
+      en: Belly Dance
+    clip: {fileID: -203655887218126122, guid: b9a613c7d541e4e67bec035312b513a9, type: 3}
+    loop: 1
+    duration: 12
+    style: 2
+  - key: dance_house
+    name:
+      ru: "\u0425\u0430\u0443\u0441"
+      kk: "\u0425\u0430\u0443\u0441"
+      en: House
+    clip: {fileID: -203655887218126122, guid: 835f71f1a08004d17aa7a103a5f10797, type: 3}
+    loop: 1
+    duration: 12
+    style: 1
+  - key: dance_tut
+    name:
+      ru: "\u0422\u0430\u0442"
+      kk: "\u0422\u0430\u0442"
+      en: Tutting
+    clip: {fileID: -203655887218126122, guid: db59b86574dba40a0bb7426e415fd583, type: 3}
+    loop: 1
+    duration: 12
     style: 4
-  - key: arms
+  - key: dance_wave
     name:
-      ru: "\u0416\u0434\u0443"
-      kk: "\u041A\u04AF\u0442\u0435\u043C\u0456\u043D"
-      en: Waiting
-    clip: {fileID: -7062361950610221846, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
+      ru: "\u0412\u043E\u043B\u043D\u0430"
+      kk: "\u0422\u043E\u043B\u049B\u044B\u043D"
+      en: Wave
+    clip: {fileID: -203655887218126122, guid: 993b2c5c432d04b7381e606878f329ea, type: 3}
     loop: 1
-    duration: 5
+    duration: 6
     style: 2
-  - key: phone
+  - key: dance_northernsoul
     name:
-      ru: "\u0410\u043B\u043B\u043E?"
-      kk: "\u0410\u043B\u043B\u043E?"
-      en: Hello?
-    clip: {fileID: -1624735322513258398, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
+      ru: "\u0421\u043E\u0443\u043B-\u0432\u0435\u0440\u0442\u0443\u0448\u043A\u0430"
+      kk: "\u0421\u043E\u0443\u043B \u0430\u0439\u043D\u0430\u043B\u044B\u043C\u044B"
+      en: Soul Spin
+    clip: {fileID: -203655887218126122, guid: 8935ebac892654be5bac2a7c08643fbc, type: 3}
     loop: 1
-    duration: 5
-    style: 2
-  - key: talk
+    duration: 12
+    style: 0
+  - key: dance_sillytwist
     name:
-      ru: "\u0411\u043E\u043B\u0442\u043E\u0432\u043D\u044F"
-      kk: "\u04D8\u04A3\u0433\u0456\u043C\u0435"
-      en: Chatter
-    clip: {fileID: 6476497563760123848, guid: c4caea4a15add4144bc28ac3fb4d932a, type: 3}
+      ru: "\u0414\u0443\u0440\u0430\u0447\u043E\u043A"
+      kk: "\u041E\u0439\u043D\u0430\u049B\u044B \u0431\u0438"
+      en: Silly Twist
+    clip: {fileID: -203655887218126122, guid: 552bf972d36934533bc7535f03d1a115, type: 3}
     loop: 1
-    duration: 5
-    style: 3
-  - key: sit
-    name:
-      ru: "\u041F\u0440\u0438\u0441\u0435\u0441\u0442\u044C"
-      kk: "\u041E\u0442\u044B\u0440\u0443"
-      en: Sit
-    clip: {fileID: -6676812269523803463, guid: c4caea4a15add4144bc28ac3fb4d932a, type: 3}
-    loop: 1
-    duration: 8
-    style: 5
-  - key: swim
-    name:
-      ru: "\u041F\u043B\u043E\u0432\u0435\u0446"
-      kk: "\u0416\u04AF\u0437\u0433\u0456\u0448"
-      en: Swimmer
-    clip: {fileID: 5539243244057379418, guid: c4caea4a15add4144bc28ac3fb4d932a, type: 3}
-    loop: 1
-    duration: 5
-    style: 2
-  - key: drive
-    name:
-      ru: "\u0412\u043E\u0434\u0438\u0442\u0435\u043B\u044C"
-      kk: "\u0416\u04AF\u0440\u0433\u0456\u0437\u0443\u0448\u0456"
-      en: Driver
-    clip: {fileID: -6540212038565268958, guid: c4caea4a15add4144bc28ac3fb4d932a, type: 3}
-    loop: 1
-    duration: 5
+    duration: 10.866667
     style: 4
-  - key: zombie
+  - key: dance_shoppingcart
     name:
-      ru: "\u0417\u043E\u043C\u0431\u0438"
-      kk: "\u0417\u043E\u043C\u0431\u0438"
-      en: Zombie
-    clip: {fileID: -9126102581851218018, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
+      ru: "\u0422\u0435\u043B\u0435\u0436\u043A\u0430"
+      kk: "\u0410\u0440\u0431\u0430"
+      en: Shopping Cart
+    clip: {fileID: -203655887218126122, guid: 24a2766264e0b4f28a6b0c77627a560c, type: 3}
     loop: 1
-    duration: 5
-    style: 2
-  - key: box
-    name:
-      ru: "\u0411\u043E\u043A\u0441"
-      kk: "\u0411\u043E\u043A\u0441"
-      en: Boxing
-    clip: {fileID: 1705686167135224321, guid: c4caea4a15add4144bc28ac3fb4d932a, type: 3}
-    loop: 0
-    duration: 1.2
+    duration: 12
     style: 1
-  - key: sword
+  - key: dance_runningman2
     name:
-      ru: "\u041C\u0430\u0441\u0442\u0435\u0440 \u043C\u0435\u0447\u0430"
-      kk: "\u049A\u044B\u043B\u044B\u0448 \u0448\u0435\u0431\u0435\u0440\u0456"
-      en: Sword master
-    clip: {fileID: 8990922676025542795, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
-    loop: 0
-    duration: 4.3
-    style: 0
-  - key: plant
+      ru: "\u0411\u0435\u0433\u0443\u043D\u043E\u043A"
+      kk: "\u0416\u04AF\u0433\u0456\u0440\u0443\u0448\u0456"
+      en: Runner
+    clip: {fileID: -203655887218126122, guid: b616ef4e6217a4c14b76e72507f10729, type: 3}
+    loop: 1
+    duration: 12
+    style: 1
+  - key: dance_rockette
     name:
-      ru: "\u0421\u0430\u0434\u043E\u0432\u043E\u0434"
-      kk: "\u0411\u0430\u0493\u0431\u0430\u043D"
-      en: Gardener
-    clip: {fileID: -6793541716566796758, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
-    loop: 0
-    duration: 2.8
+      ru: "\u041A\u0430\u043D\u043A\u0430\u043D"
+      kk: "\u041A\u0430\u043D\u043A\u0430\u043D"
+      en: High Kicks
+    clip: {fileID: -203655887218126122, guid: 99fe6fdb1b3b6486db15d9e75363f949, type: 3}
+    loop: 1
+    duration: 10.866667
     style: 3
-  - key: water
+  - key: dance_snake
     name:
-      ru: "\u041F\u043E\u043B\u0438\u0432\u043A\u0430"
-      kk: "\u0421\u0443\u0430\u0440\u0443"
-      en: Watering
-    clip: {fileID: 1090947340732559904, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
-    loop: 0
-    duration: 3.8
-    style: 3
-  - key: chop
-    name:
-      ru: "\u0414\u0440\u043E\u0432\u043E\u0441\u0435\u043A"
-      kk: "\u0410\u0493\u0430\u0448 \u043A\u0435\u0441\u0443\u0448\u0456"
-      en: Lumberjack
-    clip: {fileID: 2903320853443471174, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
+      ru: "\u0417\u043C\u0435\u0439\u043A\u0430"
+      kk: "\u0416\u044B\u043B\u0430\u043D"
+      en: Snake
+    clip: {fileID: -203655887218126122, guid: e6db04592cd5e4ef7854aba7bb29640c, type: 3}
     loop: 1
-    duration: 4
-    style: 1
-  - key: torch
-    name:
-      ru: "\u0424\u0430\u043A\u0435\u043B"
-      kk: "\u0410\u043B\u0430\u0443"
-      en: Torch
-    clip: {fileID: -7342238307180667810, guid: c4caea4a15add4144bc28ac3fb4d932a, type: 3}
-    loop: 1
-    duration: 5
+    duration: 12
     style: 2
-  - key: eat
+  - key: dance_bboy
     name:
-      ru: "\u041F\u0435\u0440\u0435\u043A\u0443\u0441"
-      kk: "\u0422\u0430\u043C\u0430\u049B"
-      en: Snack
-    clip: {fileID: -5566208886993524023, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
-    loop: 0
-    duration: 1.3
-    style: 1
-  - key: call
-    name:
-      ru: "\u042D\u0439, \u0441\u044E\u0434\u0430!"
-      kk: "\u0415\u0439, \u043C\u04B1\u043D\u0434\u0430!"
-      en: Over here!
-    clip: {fileID: -4514217109003146267, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
-    loop: 0
-    duration: 2.5
-    style: 1
-  - key: dead
-    name:
-      ru: "\u041F\u0440\u0438\u0442\u0432\u043E\u0440\u0438\u0442\u044C\u0441\u044F"
-      kk: "\u04E8\u043B\u0433\u0435\u043D \u0431\u043E\u043B\u044B\u043F"
-      en: Play dead
-    clip: {fileID: 3532616527226485280, guid: c4caea4a15add4144bc28ac3fb4d932a, type: 3}
-    loop: 0
-    duration: 4
-    style: 5
-  - key: throw
-    name:
-      ru: "\u0421\u043D\u0435\u0436\u043E\u043A!"
-      kk: "\u049A\u0430\u0440 \u043A\u0435\u0441\u0435\u0433\u0456!"
-      en: Snowball!
-    clip: {fileID: -7816163768055700239, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
-    loop: 0
-    duration: 1.3
-    style: 0
-  - key: ninja
-    name:
-      ru: "\u041D\u0438\u043D\u0434\u0437\u044F"
-      kk: "\u041D\u0438\u043D\u0434\u0437\u044F"
-      en: Ninja
-    clip: {fileID: 3024899659199419769, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
+      ru: "\u0411\u0440\u0435\u0439\u043A"
+      kk: "\u0411\u0440\u0435\u0439\u043A"
+      en: B-Boy
+    clip: {fileID: -203655887218126122, guid: 8d4225bca545f4a06b99aedd7d45a4db, type: 3}
     loop: 1
-    duration: 5
-    style: 1
-  - key: magic
-    name:
-      ru: "\u041C\u0430\u0433\u0438\u044F"
-      kk: "\u0421\u0438\u049B\u044B\u0440"
-      en: Magic
-    clip: {fileID: 3732886095724451988, guid: c4caea4a15add4144bc28ac3fb4d932a, type: 3}
-    loop: 1
-    duration: 5
+    duration: 12
     style: 0
-  climb: {fileID: 4767187060131454731, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
+  climb: {fileID: -203655887218126122, guid: 33fd551adf08c4de69a6333ebdff6ed0, type: 3}

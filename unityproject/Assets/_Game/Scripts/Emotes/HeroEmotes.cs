@@ -46,6 +46,8 @@ namespace Christmas.Emotes
             var animator = avatar.ModelAnimator;
             if (entry.clip != null && animator != null && animator.isHuman && animator.isActiveAndEnabled)
                 StartGraph(animator, entry.clip, entry.loop, 1f);
+            SetWeaponVisible(false);
+            if (avatar.IsLocalHuman && Core.ThirdPersonCamera.Instance != null) Core.ThirdPersonCamera.Instance.EmoteView = true;
         }
 
         public void PlayClimb(float duration)
@@ -72,8 +74,21 @@ namespace Christmas.Emotes
             graphActive = true;
         }
 
+        void SetWeaponVisible(bool visible)
+        {
+            var model = avatar.ModelRoot;
+            if (model == null) return;
+            foreach (var hold in model.GetComponentsInChildren<WeaponHold>(true))
+                foreach (var renderer in hold.GetComponentsInChildren<Renderer>(true)) renderer.enabled = visible;
+        }
+
         void StopLocal()
         {
+            if (current >= 0)
+            {
+                SetWeaponVisible(true);
+                if (avatar != null && avatar.IsLocalHuman && Core.ThirdPersonCamera.Instance != null) Core.ThirdPersonCamera.Instance.EmoteView = false;
+            }
             current = -1;
             oneShotEnd = 0f;
             if (graphActive && graph.IsValid()) graph.Destroy();

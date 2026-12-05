@@ -507,7 +507,7 @@ namespace Christmas.UI
 
             bool alive = local != null && local.Definition != null && local.Health.IsAlive;
             SetActive(healthCard, local != null && local.Definition != null);
-            SetActive(crosshair, alive);
+            SetActive(crosshair, alive && (ThirdPersonCamera.Instance == null || !ThirdPersonCamera.Instance.EmoteView));
             SetActive(abilities[0].Body.transform.parent.parent, alive);
             SetActive(weaponName.transform.parent, alive);
             SetActive(dashPips[0].transform.parent, alive);

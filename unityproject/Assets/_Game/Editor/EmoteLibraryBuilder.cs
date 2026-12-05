@@ -11,31 +11,44 @@ namespace Christmas.EditorTools
         const string AssetPath = "Assets/_Game/Resources/EmoteLibrary.asset";
         static readonly string[] Sources = { "Assets/ThirdParty/Quaternius/UAL1_Standard.fbx", "Assets/ThirdParty/Quaternius/UAL2_Standard.fbx" };
 
-        static readonly (string key, string clip, bool loop, float duration, EmoteStyle style, string ru, string kk, string en)[] Table =
+        static readonly (string key, string ru, string kk, string en, EmoteStyle style)[] Dances =
         {
-            ("dance", "Dance_Loop", true, 6f, EmoteStyle.Spin, "Танец", "Би", "Dance"),
-            ("yes", "Yes", false, 2.5f, EmoteStyle.Bow, "Да!", "Иә!", "Yes!"),
-            ("no", "Idle_No_Loop", false, 2.5f, EmoteStyle.Shake, "Нет-нет", "Жоқ-жоқ", "Nope"),
-            ("arms", "Idle_FoldArms_Loop", true, 5f, EmoteStyle.Wobble, "Жду", "Күтемін", "Waiting"),
-            ("phone", "Idle_TalkingPhone_Loop", true, 5f, EmoteStyle.Wobble, "Алло?", "Алло?", "Hello?"),
-            ("talk", "Idle_Talking_Loop", true, 5f, EmoteStyle.Bow, "Болтовня", "Әңгіме", "Chatter"),
-            ("sit", "Sitting_Idle_Loop", true, 8f, EmoteStyle.Flop, "Присесть", "Отыру", "Sit"),
-            ("swim", "Swim_Fwd_Loop", true, 5f, EmoteStyle.Wobble, "Пловец", "Жүзгіш", "Swimmer"),
-            ("drive", "Driving_Loop", true, 5f, EmoteStyle.Shake, "Водитель", "Жүргізуші", "Driver"),
-            ("zombie", "Zombie_Idle_Loop", true, 5f, EmoteStyle.Wobble, "Зомби", "Зомби", "Zombie"),
-            ("box", "Punch_Cross", false, 1.2f, EmoteStyle.Hop, "Бокс", "Бокс", "Boxing"),
-            ("sword", "Sword_Heavy_Combo", false, 4.3f, EmoteStyle.Spin, "Мастер меча", "Қылыш шебері", "Sword master"),
-            ("plant", "Farm_PlantSeed", false, 2.8f, EmoteStyle.Bow, "Садовод", "Бағбан", "Gardener"),
-            ("water", "Farm_Watering", false, 3.8f, EmoteStyle.Bow, "Поливка", "Суару", "Watering"),
-            ("chop", "TreeChopping_Loop", true, 4f, EmoteStyle.Hop, "Дровосек", "Ағаш кесуші", "Lumberjack"),
-            ("torch", "Idle_Torch_Loop", true, 5f, EmoteStyle.Wobble, "Факел", "Алау", "Torch"),
-            ("eat", "Consume", false, 1.3f, EmoteStyle.Hop, "Перекус", "Тамақ", "Snack"),
-            ("call", "Idle_Rail_Call", false, 2.5f, EmoteStyle.Hop, "Эй, сюда!", "Ей, мұнда!", "Over here!"),
-            ("dead", "Death01", false, 4f, EmoteStyle.Flop, "Притвориться", "Өлген болып", "Play dead"),
-            ("throw", "OverhandThrow", false, 1.3f, EmoteStyle.Spin, "Снежок!", "Қар кесегі!", "Snowball!"),
-            ("ninja", "NinjaJump_Idle_Loop", true, 5f, EmoteStyle.Hop, "Ниндзя", "Ниндзя", "Ninja"),
-            ("magic", "Spell_Simple_Idle_Loop", true, 5f, EmoteStyle.Spin, "Магия", "Сиқыр", "Magic"),
+            ("dance_gangnam", "Гангнам стайл", "Гангнам стайл", "Gangnam Style", EmoteStyle.Hop),
+            ("dance_macarena", "Макарена", "Макарена", "Macarena", EmoteStyle.Wobble),
+            ("dance_ymca", "YMCA", "YMCA", "YMCA", EmoteStyle.Hop),
+            ("dance_chicken", "Цыплёнок", "Балапан", "Chicken Dance", EmoteStyle.Shake),
+            ("dance_twist", "Твист", "Твист", "Twist", EmoteStyle.Wobble),
+            ("dance_robot", "Робот", "Робот", "Robot", EmoteStyle.Shake),
+            ("dance_thriller", "Триллер", "Триллер", "Thriller", EmoteStyle.Wobble),
+            ("dance_moonwalk", "Лунная походка", "Ай жүрісі", "Moonwalk", EmoteStyle.Spin),
+            ("dance_runningman", "Раннинг мэн", "Раннинг мэн", "Running Man", EmoteStyle.Hop),
+            ("dance_shuffle", "Шаффл", "Шаффл", "Shuffle", EmoteStyle.Hop),
+            ("dance_samba", "Самба", "Самба", "Samba", EmoteStyle.Wobble),
+            ("dance_salsa", "Сальса", "Сальса", "Salsa", EmoteStyle.Spin),
+            ("dance_charleston", "Чарльстон", "Чарльстон", "Charleston", EmoteStyle.Hop),
+            ("dance_belly", "Танец живота", "Іш биі", "Belly Dance", EmoteStyle.Wobble),
+            ("dance_house", "Хаус", "Хаус", "House", EmoteStyle.Hop),
+            ("dance_tut", "Тат", "Тат", "Tutting", EmoteStyle.Shake),
+            ("dance_wave", "Волна", "Толқын", "Wave", EmoteStyle.Wobble),
+            ("dance_northernsoul", "Соул-вертушка", "Соул айналымы", "Soul Spin", EmoteStyle.Spin),
+            ("dance_sillytwist", "Дурачок", "Ойнақы би", "Silly Twist", EmoteStyle.Shake),
+            ("dance_shoppingcart", "Тележка", "Арба", "Shopping Cart", EmoteStyle.Hop),
+            ("dance_runningman2", "Бегунок", "Жүгіруші", "Runner", EmoteStyle.Hop),
+            ("dance_rockette", "Канкан", "Канкан", "High Kicks", EmoteStyle.Bow),
+            ("dance_snake", "Змейка", "Жылан", "Snake", EmoteStyle.Wobble),
+            ("dance_bboy", "Брейк", "Брейк", "B-Boy", EmoteStyle.Spin),
         };
+
+        const string MixamoFolder = "Assets/ThirdParty/Mixamo";
+
+        static AnimationClip MixamoClip(string key)
+        {
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath($"{MixamoFolder}/{key}.fbx"))
+            {
+                if (asset is AnimationClip clip && !clip.name.StartsWith("__")) return clip;
+            }
+            return null;
+        }
 
         [MenuItem("Christmas/Emotes/Build Emote Library")]
         public static void Build()
@@ -57,22 +70,27 @@ namespace Christmas.EditorTools
             }
 
             var entries = new List<EmoteEntry>();
-            foreach (var row in Table)
+            foreach (var row in Dances)
             {
-                clips.TryGetValue(row.clip, out var clip);
+                var clip = MixamoClip(row.key);
+                if (clip == null)
+                {
+                    Debug.LogWarning($"Mixamo dance missing: {row.key}");
+                    continue;
+                }
                 entries.Add(new EmoteEntry
                 {
                     key = row.key,
                     name = new LocalizedText(row.ru, row.kk, row.en),
                     clip = clip,
-                    loop = row.loop,
-                    duration = row.duration,
+                    loop = true,
+                    duration = Mathf.Clamp(clip.length * 2f, 6f, 12f),
                     style = row.style,
                 });
-                if (clip == null) Debug.LogWarning($"Emote clip missing: {row.clip}");
             }
             library.emotes = entries.ToArray();
-            clips.TryGetValue("ClimbUp_1m", out library.climb);
+            library.climb = MixamoClip("move_climb_box");
+            if (library.climb == null) clips.TryGetValue("ClimbUp_1m", out library.climb);
             EditorUtility.SetDirty(library);
             AssetDatabase.SaveAssets();
             Debug.Log($"Emote library: {library.emotes.Length} emotes, climb {(library.climb != null)}");
