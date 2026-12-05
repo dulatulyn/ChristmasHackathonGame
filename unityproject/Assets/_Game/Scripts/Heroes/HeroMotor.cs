@@ -116,6 +116,7 @@ namespace Christmas.Heroes
         public event System.Action SlideStarted;
         public event System.Action AirJumped;
         public event System.Action<Vector3, Vector3> WallJumped;
+        public event System.Action Climbed;
 
         bool Mobile => CanMove && avatar.Health.IsAlive && !avatar.Status.Stunned.Value && !GameMode.MatchManager.MovementLocked;
 

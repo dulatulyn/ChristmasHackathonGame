@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -20,6 +21,33 @@ namespace Christmas.Net
         public long updated;
         public bool noBots;
         public string lobby;
+        public string name;
+        public string mode;
+        public string owner;
+        public bool online;
+    }
+
+    [Serializable]
+    class RoomList
+    {
+        public RoomStatus[] rooms;
+        public int max;
+    }
+
+    [Serializable]
+    class CreateRequest
+    {
+        public string name;
+        public string mode;
+        public bool bots;
+        public string owner;
+    }
+
+    [Serializable]
+    class CreateResponse
+    {
+        public int room;
+        public string error;
     }
 
     public class RoomEntry
@@ -35,18 +63,18 @@ namespace Christmas.Net
         public int Humans => Status != null ? Status.humans : 0;
         public bool Full => Status != null && Status.max > 0 && Status.humans >= Status.max;
         public bool Joinable => (Online || Local) && !Full;
-        public bool Empty => Online && Status != null && Status.humans == 0;
+        public bool Deathmatch => Status != null && Status.mode == "dm";
     }
 
     public class RoomDirectory : MonoBehaviour
     {
-        const long StaleSeconds = 45;
-
         public static RoomDirectory Instance { get; private set; }
 
         public readonly List<RoomEntry> Rooms = new();
         public bool Refreshing { get; private set; }
         public bool Loaded { get; private set; }
+        public bool Creating { get; private set; }
+        public int MaxRooms { get; private set; } = 6;
         public event Action Updated;
 
         ConnectionSettings settings;
@@ -71,54 +99,113 @@ namespace Christmas.Net
 
         public RoomEntry Find(int index) => Rooms.Find(r => r.Index == index);
 
-        public RoomEntry PickEmpty() => Rooms.Find(r => !r.Local && r.Empty);
-
-        public RoomEntry PickBest()
+        public RoomEntry PickBest(bool preferGifts = true)
         {
             RoomEntry best = null;
             foreach (var room in Rooms)
             {
                 if (room.Local || !room.Online || room.Full) continue;
-                if (best == null || room.Humans > best.Humans) best = room;
+                if (best == null) { best = room; continue; }
+                bool better = preferGifts && best.Deathmatch && !room.Deathmatch
+                    || (room.Deathmatch == best.Deathmatch || !preferGifts) && room.Humans > best.Humans;
+                if (better) best = room;
             }
             return best;
         }
 
-        IEnumerator RefreshRoutine()
+        public void Create(string name, bool deathmatch, bool bots, string owner, Action<RoomEntry, string> done)
         {
-            Refreshing = true;
-            var entries = BuildEntries(out string baseUrl);
-            var pending = new List<(RoomEntry entry, UnityWebRequest request)>();
-            if (!string.IsNullOrEmpty(baseUrl))
+            if (Creating || settings == null) return;
+            StartCoroutine(CreateRoutine(name, deathmatch, bots, owner, done));
+        }
+
+        IEnumerator CreateRoutine(string name, bool deathmatch, bool bots, string owner, Action<RoomEntry, string> done)
+        {
+            Creating = true;
+            string baseUrl = BaseUrl(out _, out _);
+            if (string.IsNullOrEmpty(baseUrl))
             {
-                long stamp = DateTime.UtcNow.Ticks;
-                foreach (var entry in entries)
-                {
-                    if (entry.Local) continue;
-                    var request = UnityWebRequest.Get($"{baseUrl}/{settings.statusFolder}/room{entry.Index}.json?t={stamp}");
-                    request.timeout = 5;
-                    request.SendWebRequest();
-                    pending.Add((entry, request));
-                }
+                Creating = false;
+                done?.Invoke(null, "failed");
+                yield break;
             }
 
-            foreach (var (entry, request) in pending)
+            var body = JsonUtility.ToJson(new CreateRequest { name = name, mode = deathmatch ? "dm" : "gifts", bots = bots, owner = owner });
+            using var request = new UnityWebRequest($"{baseUrl}/api/rooms", "POST");
+            request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.timeout = 10;
+            yield return request.SendWebRequest();
+
+            CreateResponse response = null;
+            try
             {
-                while (!request.isDone) yield return null;
+                response = JsonUtility.FromJson<CreateResponse>(request.downloadHandler.text);
+            }
+            catch (Exception)
+            {
+            }
+
+            if (response == null || response.room <= 0)
+            {
+                Creating = false;
+                done?.Invoke(null, response != null && response.error == "busy" ? "rooms_busy" : "create_failed");
+                yield break;
+            }
+
+            float until = Time.unscaledTime + 25f;
+            while (Time.unscaledTime < until)
+            {
+                yield return new WaitForSecondsRealtime(1f);
+                yield return RefreshRoutine();
+                var room = Find(response.room);
+                if (room != null && room.Online)
+                {
+                    Creating = false;
+                    done?.Invoke(room, null);
+                    yield break;
+                }
+            }
+            Creating = false;
+            done?.Invoke(null, "create_failed");
+        }
+
+        IEnumerator RefreshRoutine()
+        {
+            while (Refreshing) yield return null;
+            Refreshing = true;
+            var entries = new List<RoomEntry>();
+            if (Application.isEditor)
+                entries.Add(new RoomEntry { Index = 0, Host = "127.0.0.1", Port = settings.serverPort, Local = true });
+
+            string baseUrl = BaseUrl(out string host, out bool secure);
+            if (!string.IsNullOrEmpty(baseUrl))
+            {
+                using var request = UnityWebRequest.Get($"{baseUrl}/api/rooms?t={DateTime.UtcNow.Ticks}");
+                request.timeout = 6;
+                yield return request.SendWebRequest();
                 if (request.result == UnityWebRequest.Result.Success)
                 {
+                    RoomList list = null;
                     try
                     {
-                        entry.Status = JsonUtility.FromJson<RoomStatus>(request.downloadHandler.text);
+                        list = JsonUtility.FromJson<RoomList>(request.downloadHandler.text);
                     }
                     catch (Exception)
                     {
-                        entry.Status = null;
                     }
-                    long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-                    entry.Online = entry.Status != null && Math.Abs(now - entry.Status.updated) < StaleSeconds;
+                    if (list != null && list.rooms != null)
+                    {
+                        if (list.max > 0) MaxRooms = list.max;
+                        foreach (var status in list.rooms)
+                        {
+                            if (status == null || status.room <= 0) continue;
+                            ushort port = (ushort)((secure ? settings.secureRoomBasePort : settings.roomBasePort) + status.room - 1);
+                            entries.Add(new RoomEntry { Index = status.room, Host = host, Port = port, Secure = secure, Online = status.online, Status = status });
+                        }
+                    }
                 }
-                request.Dispose();
             }
 
             Rooms.Clear();
@@ -128,38 +215,23 @@ namespace Christmas.Net
             Updated?.Invoke();
         }
 
-        List<RoomEntry> BuildEntries(out string baseUrl)
+        string BaseUrl(out string host, out bool secure)
         {
-            var list = new List<RoomEntry>();
-            baseUrl = null;
-            string host = null;
-            bool secure = false;
-
+            host = null;
+            secure = false;
             if (Application.platform == RuntimePlatform.WebGLPlayer && Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out var page) && !page.IsFile)
             {
                 host = page.Host;
                 secure = page.Scheme == Uri.UriSchemeHttps;
-                baseUrl = $"{page.Scheme}://{page.Authority}";
+                return $"{page.Scheme}://{page.Authority}";
             }
-            else if (!string.IsNullOrWhiteSpace(settings.publicHost))
+            if (!string.IsNullOrWhiteSpace(settings.publicHost))
             {
                 host = settings.publicHost.Trim();
                 secure = true;
-                baseUrl = $"https://{host}";
+                return $"https://{host}";
             }
-
-            if (Application.isEditor)
-                list.Add(new RoomEntry { Index = 0, Host = "127.0.0.1", Port = settings.serverPort, Local = true });
-
-            if (host != null)
-            {
-                for (int i = 1; i <= settings.roomCount; i++)
-                {
-                    ushort port = (ushort)((secure ? settings.secureRoomBasePort : settings.roomBasePort) + i - 1);
-                    list.Add(new RoomEntry { Index = i, Host = host, Port = port, Secure = secure });
-                }
-            }
-            return list;
+            return null;
         }
     }
 }

@@ -111,8 +111,11 @@ namespace Christmas.UI
             label.fontSize = size;
             label.color = color;
             label.alignment = align;
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMaxSize = size;
+            label.resizeTextMinSize = Mathf.Max(8, Mathf.RoundToInt(size * 0.45f));
             label.raycastTarget = false;
             if (outline > 0f)
             {
@@ -163,7 +166,11 @@ namespace Christmas.UI
             colors.selectedColor = Color.white;
             colors.fadeDuration = 0.08f;
             button.colors = colors;
-            button.onClick.AddListener(() => onClick?.Invoke());
+            button.onClick.AddListener(() =>
+            {
+                Audio.GameAudio.PlayUi(Audio.Sfx.UiClick, 0.45f);
+                onClick?.Invoke();
+            });
             Label(holder, "Label", text, fontSize, label, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size, true, 0f);
             holder.gameObject.AddComponent<ButtonBounce>();
             return button;
@@ -176,6 +183,8 @@ namespace Christmas.UI
             body.raycastTarget = true;
             var text = Label(holder, "Text", "", 22, Ink, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(28f, 8f), false, 0f);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.resizeTextForBestFit = false;
             text.supportRichText = false;
             var hint = Label(holder, "Placeholder", placeholder, 20, new Color(0.3f, 0.3f, 0.35f, 0.6f), TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(28f, 8f), false, 0f);
             hint.fontStyle = FontStyle.Italic;

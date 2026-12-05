@@ -56,6 +56,7 @@ namespace Christmas.Combat
 
         public static void Impact(Vector3 point, float radius, Color color)
         {
+            Audio.GameAudio.Play(radius >= 2.4f ? Audio.Sfx.Explosion : color.b > color.r + 0.15f ? Audio.Sfx.ImpactIce : Audio.Sfx.ImpactSnow, point, radius >= 2.4f ? 0.9f : 0.45f, radius >= 2.4f ? 55f : 30f);
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Object.Destroy(go.GetComponent<Collider>());
             go.name = "Impact";

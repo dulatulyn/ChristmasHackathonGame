@@ -44,7 +44,7 @@ namespace Christmas.Net
             int remote = manager.ConnectedClientsIds.Count - (manager.IsHost ? 1 : 0);
             response.Approved = isHost || remote < MaxPlayers;
             response.CreatePlayerObject = true;
-            if (!response.Approved) response.Reason = "Сервер заполнен";
+            if (!response.Approved) response.Reason = "full";
         }
 
         public bool StartServer()

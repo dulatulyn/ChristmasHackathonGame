@@ -50,6 +50,7 @@ namespace Christmas.Heroes
             Status = GetComponent<Combat.StatusEffects>();
             Weapon = GetComponent<Combat.HeroWeapon>();
             Abilities = GetComponent<HeroAbilities>();
+            if (!Application.isBatchMode && GetComponent<Audio.HeroAudio>() == null) gameObject.AddComponent<Audio.HeroAudio>();
         }
 
         PlayerSession pendingSession;

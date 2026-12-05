@@ -100,6 +100,11 @@ namespace Christmas.UI
         Image stealFill;
 
         CanvasGroup hint;
+        CanvasGroup scope;
+        Nameplates nameplates;
+        Text hintBody;
+        float lastHealthValue;
+        float regenUntil;
         CanvasGroup death;
         Text deathTimer;
         Text spectateLabel;
@@ -110,6 +115,7 @@ namespace Christmas.UI
 
         readonly List<Floater> floaters = new();
         float hitUntil;
+        bool killMarker;
         float hurtUntil;
         Image hurtVignette;
         int spectateIndex;
@@ -120,6 +126,7 @@ namespace Christmas.UI
         public void SetVisible(bool visible)
         {
             if (root != null && root.gameObject.activeSelf != visible) root.gameObject.SetActive(visible);
+            if (nameplates != null) nameplates.SetVisible(visible);
         }
 
         void OnEnable()
@@ -162,6 +169,27 @@ namespace Christmas.UI
             BuildHint();
             BuildDeath();
             BuildScoreboard();
+            BuildScope();
+            nameplates = gameObject.AddComponent<Nameplates>();
+            Subtitles.Attach(root);
+        }
+
+        void BuildScope()
+        {
+            scope = UiKit.Rect("Scope", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000f, 3000f)).gameObject.AddComponent<CanvasGroup>();
+            var ring = UiKit.Image(scope.transform, "Ring", UiKit.Ring, new Color(0.02f, 0.03f, 0.06f, 0.95f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500f, 1500f));
+            ring.rectTransform.SetAsFirstSibling();
+            float[] sides = { -1f, 1f };
+            foreach (float side in sides)
+            {
+                UiKit.Image(scope.transform, "Side", null, new Color(0.02f, 0.03f, 0.06f, 0.95f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(side * 1350f, 0f), new Vector2(1200f, 3000f));
+                UiKit.Image(scope.transform, "Cap", null, new Color(0.02f, 0.03f, 0.06f, 0.95f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, side * 1350f), new Vector2(3000f, 1200f));
+            }
+            UiKit.Image(scope.transform, "LineH", null, new Color(0f, 0f, 0f, 0.8f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1240f, 2f));
+            UiKit.Image(scope.transform, "LineV", null, new Color(0f, 0f, 0f, 0.8f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2f, 1240f));
+            UiKit.Image(scope.transform, "Dot", UiKit.Circle, new Color(1f, 0.25f, 0.25f, 0.95f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(6f, 6f));
+            scope.alpha = 0f;
+            scope.transform.SetSiblingIndex(1);
         }
 
         void BuildTop()
@@ -175,7 +203,7 @@ namespace Christmas.UI
             blueScore = UiKit.Label(blueBox, "Score", "0", 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(90f, 70f), true, 3f);
 
             clock = UiKit.Label(top, "Clock", "5:00", 38, UiKit.Cream, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(200f, 44f), true, 2f);
-            roundLabel = UiKit.Label(top, "Round", "РАЗМИНКА", 17, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(240f, 24f), false, 1f);
+            roundLabel = UiKit.Label(top, "Round", "", 17, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(240f, 24f), false, 1f);
 
             for (int i = 0; i < 3; i++)
             {
@@ -256,7 +284,7 @@ namespace Christmas.UI
             UiKit.Image(crosshair, "AmmoBack", UiKit.Ring, new Color(1f, 1f, 1f, 0.18f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(74f, 74f));
             ammoArc = UiKit.Fill(UiKit.Image(crosshair, "AmmoArc", UiKit.Ring, new Color(1f, 1f, 1f, 0.85f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(74f, 74f)), Image.FillMethod.Radial360, (int)Image.Origin360.Bottom);
             ammoSmall = UiKit.Label(crosshair, "Ammo", "", 16, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -54f), new Vector2(120f, 22f), true, 1.5f);
-            hitMarker = UiKit.Image(crosshair, "Hit", UiKit.Snowflake, new Color(1f, 0.35f, 0.35f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(34f, 34f));
+            hitMarker = UiKit.Image(crosshair, "Hit", UiKit.Snowflake, new Color(1f, 0.35f, 0.35f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46f, 46f));
         }
 
         void BuildAbilities()
@@ -304,7 +332,7 @@ namespace Christmas.UI
             weaponName = UiKit.Label(panel, "Name", "", 18, UiKit.PineDeep, TextAnchor.MiddleRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-22f, -16f), new Vector2(270f, 26f), true, 0f);
             ammoBig = UiKit.Label(panel, "Ammo", "", 56, UiKit.Candy, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-100f, 10f), new Vector2(170f, 66f), true, 0f);
             ammoMax = UiKit.Label(panel, "Max", "", 22, new Color(0.35f, 0.3f, 0.35f), TextAnchor.LowerLeft, new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(-94f, 16f), new Vector2(80f, 40f), true, 0f);
-            UiKit.Label(panel, "ReloadKey", "R — перезарядка", 14, new Color(0.3f, 0.28f, 0.32f), TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(22f, 16f), new Vector2(150f, 20f), false, 0f);
+            LocalizedLabel.Bind(UiKit.Label(panel, "ReloadKey", "", 14, new Color(0.3f, 0.28f, 0.32f), TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(22f, 16f), new Vector2(150f, 20f), false, 0f), "reload_hint");
         }
 
         void BuildFeed()
@@ -338,22 +366,19 @@ namespace Christmas.UI
 
         void BuildHint()
         {
-            var rect = UiKit.Panel(root, "Hint", UiKit.Cream, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 110f), new Vector2(400f, 260f), true, UiKit.PineDeep, 5f);
+            var rect = UiKit.Panel(root, "Hint", UiKit.Cream, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 110f), new Vector2(400f, 310f), true, UiKit.PineDeep, 5f);
             hint = rect.gameObject.AddComponent<CanvasGroup>();
             UiKit.Image(rect, "Header", UiKit.Rounded, UiKit.PineDeep, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(370f, 40f), true);
-            UiKit.Label(rect, "Title", "КАК ИГРАТЬ", 22, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(360f, 36f), true, 0f);
-            var body = UiKit.Label(rect, "Body",
-                "Собирай подарки и неси их в круг своей команды.\nВ круге соперника можно украсть подарок.\nУ кого больше подарков к концу раунда — тот победил.\n\nЛКМ стрельба · R перезарядка\nShift рывок · Ctrl/C подкат · Space прыжок, у стены — отскок\nE / F способности · Q ульта · Tab таблица",
-                16, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -64f), new Vector2(350f, 180f), false, 0f);
-            body.horizontalOverflow = HorizontalWrapMode.Wrap;
-            body.lineSpacing = 1.1f;
+            LocalizedLabel.Bind(UiKit.Label(rect, "Title", "", 22, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(360f, 36f), true, 0f), "how_to_play");
+            hintBody = UiKit.Label(rect, "Body", "", 16, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -64f), new Vector2(350f, 230f), false, 0f);
+            hintBody.lineSpacing = 1.05f;
         }
 
         void BuildDeath()
         {
             var rect = UiKit.Panel(root, "Death", new Color(0.8f, 0.9f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 140f), new Vector2(560f, 150f), true, new Color(0.3f, 0.5f, 0.85f), 5f);
             death = rect.gameObject.AddComponent<CanvasGroup>();
-            UiKit.Label(rect, "Title", "ТЕБЯ ЗАМОРОЗИЛИ!", 26, new Color(0.15f, 0.3f, 0.65f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 34f), new Vector2(500f, 34f), true, 0f);
+            LocalizedLabel.Bind(UiKit.Label(rect, "Title", "", 26, new Color(0.15f, 0.3f, 0.65f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 34f), new Vector2(500f, 34f), true, 0f), "you_froze");
             deathTimer = UiKit.Label(rect, "Timer", "", 36, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(520f, 50f), true, 0f);
             spectateLabel = UiKit.Label(rect, "Spectate", "", 15, new Color(0.2f, 0.25f, 0.35f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -44f), new Vector2(520f, 22f), false, 0f);
             death.alpha = 0f;
@@ -364,10 +389,10 @@ namespace Christmas.UI
             var rect = UiKit.Panel(root, "Scoreboard", UiKit.Cream, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(960f, 470f), true, UiKit.Berry, 6f);
             scoreboard = rect.gameObject.AddComponent<CanvasGroup>();
             UiKit.Image(rect, "Header", UiKit.Rounded, UiKit.Berry, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(920f, 52f), true);
-            UiKit.Label(rect, "Title", "ТАБЛИЦА МАТЧА", 28, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(900f, 48f), true, 0f);
-            string[] heads = { "ИГРОК", "ГЕРОЙ", "УБИЙСТВА", "СМЕРТИ", "ПОДАРКИ" };
+            LocalizedLabel.Bind(UiKit.Label(rect, "Title", "", 28, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(900f, 48f), true, 0f), "scoreboard");
+            string[] heads = { "col_player", "col_hero", "col_kills", "col_deaths", "col_gifts" };
             for (int c = 0; c < heads.Length; c++)
-                UiKit.Label(rect, $"Head{c}", heads[c], 15, new Color(0.35f, 0.3f, 0.35f), c < 2 ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(ColumnX[c], -88f), new Vector2(ColumnWidth[c], 24f), true, 0f);
+                LocalizedLabel.Bind(UiKit.Label(rect, $"Head{c}", "", 15, new Color(0.35f, 0.3f, 0.35f), c < 2 ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(ColumnX[c], -88f), new Vector2(ColumnWidth[c], 24f), true, 0f), heads[c]);
 
             BuildTeamRows(rect, Team.Red, -118f, scoreRowsRed);
             BuildTeamRows(rect, Team.Blue, -278f, scoreRowsBlue);
@@ -382,7 +407,7 @@ namespace Christmas.UI
         void BuildTeamRows(RectTransform rect, Team team, float y, Text[,] cells)
         {
             UiKit.Image(rect, $"{team}Bar", UiKit.Rounded, team.ToColor(), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(30f, y), new Vector2(900f, 34f), true);
-            UiKit.Label(rect, $"{team}Name", team.DisplayName().ToUpperInvariant(), 18, Color.white, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(46f, y), new Vector2(300f, 30f), true, 1f);
+            LocalizedLabel.Bind(UiKit.Label(rect, $"{team}Name", "", 18, Color.white, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(46f, y), new Vector2(420f, 30f), true, 1f), team == Team.Red ? "red" : "blue");
             for (int r = 0; r < 3; r++)
             {
                 float rowY = y - 40f - r * 36f;
@@ -460,11 +485,12 @@ namespace Christmas.UI
             clock.color = match.Overtime.Value ? UiKit.Candy : UiKit.Cream;
             roundLabel.text = match.Phase.Value switch
             {
-                MatchPhase.Warmup => "РАЗМИНКА",
-                MatchPhase.Countdown => $"РАУНД {match.Round.Value} · ГОТОВЬСЯ",
-                MatchPhase.Playing => match.Overtime.Value ? "ОВЕРТАЙМ" : $"РАУНД {match.Round.Value}",
-                MatchPhase.RoundOver => "РАУНД ОКОНЧЕН",
-                _ => "МАТЧ ОКОНЧЕН",
+                MatchPhase.Warmup => UiText.Get("warmup"),
+                MatchPhase.Countdown => UiText.Format("round_ready", match.Round.Value),
+                MatchPhase.Playing when MatchManager.IsDeathmatch => "DM",
+                MatchPhase.Playing => match.Overtime.Value ? UiText.Get("overtime") : UiText.Format("round_n", match.Round.Value),
+                MatchPhase.RoundOver => UiText.Get("round_over"),
+                _ => UiText.Get("match_over"),
             };
 
             int toWin = match.Rules.roundsToWin;
@@ -524,9 +550,12 @@ namespace Christmas.UI
             healthText.color = health.Fraction < 0.3f ? Color.Lerp(UiKit.Candy, Color.white, Mathf.PingPong(Time.time * 3f, 1f) * 0.4f) : UiKit.Candy;
 
             string status = "";
-            if (local.Status.Stunned.Value) status += "ОГЛУШЁН   ";
-            if (local.Status.MoveMultiplier.Value < 0.99f) status += "ЗАМЕДЛЕН   ";
-            if (local.Status.Poisoned.Value) status += "ОТРАВЛЕН   ";
+            if (local.Status.Stunned.Value) status += UiText.Get("stunned") + "   ";
+            if (local.Status.MoveMultiplier.Value < 0.99f) status += UiText.Get("slowed") + "   ";
+            if (local.Status.Poisoned.Value) status += UiText.Get("poisoned") + "   ";
+            if (health.Current.Value > lastHealthValue + 0.1f && health.Current.Value < health.Max) regenUntil = Time.time + 0.7f;
+            lastHealthValue = health.Current.Value;
+            if (Time.time < regenUntil) status += UiText.Get("regen") + "   ";
             statusText.text = status;
         }
 
@@ -535,7 +564,9 @@ namespace Christmas.UI
             var weapon = local.Weapon;
             var stats = weapon.CurrentStats;
             bool sniper = local.Abilities.State.Value == HeroState.Sniper;
-            crosshair.localScale = Vector3.one * (sniper ? 1.3f : 1f);
+            bool scoped = sniper && GameInput.AimHeld;
+            scope.alpha = Mathf.MoveTowards(scope.alpha, scoped ? 1f : 0f, Time.deltaTime * 8f);
+            crosshair.localScale = Vector3.one * (scoped ? 0.6f : sniper ? 1.3f : 1f);
             if (stats == null) return;
 
             if (sniper)
@@ -560,9 +591,10 @@ namespace Christmas.UI
             }
             ammoArc.color = weapon.Reloading ? UiKit.Gold : weapon.Ammo <= Mathf.Max(1, stats.magazineSize / 4) && !stats.HasInfiniteAmmo ? UiKit.Candy : new Color(1f, 1f, 1f, 0.85f);
 
-            float hit = Mathf.Clamp01((hitUntil - Time.time) / 0.18f);
-            hitMarker.color = new Color(1f, 0.4f, 0.4f, hit);
-            hitMarker.rectTransform.localScale = Vector3.one * (1f + (1f - hit) * 0.4f);
+            float hit = Mathf.Clamp01((hitUntil - Time.time) / 0.22f);
+            hitMarker.color = killMarker ? new Color(1f, 0.15f, 0.15f, hit) : new Color(1f, 1f, 1f, hit);
+            hitMarker.rectTransform.localScale = Vector3.one * ((killMarker ? 1.5f : 1f) + (1f - hit) * 0.5f);
+            hitMarker.rectTransform.localRotation = Quaternion.Euler(0f, 0f, (1f - hit) * 30f);
         }
 
         void UpdateAbilities(HeroAvatar local)
@@ -634,7 +666,7 @@ namespace Christmas.UI
 
             if (stealing)
             {
-                objectiveText.text = "Крадёшь подарок — стой в круге!";
+                objectiveText.text = UiText.Get("stealing");
                 var match = MatchManager.Instance;
                 stealProgressTimer += Time.deltaTime;
                 float steal = match != null && match.Rules.stealTime > 0f ? Mathf.Repeat(stealProgressTimer, match.Rules.stealTime) / match.Rules.stealTime : 0f;
@@ -643,7 +675,7 @@ namespace Christmas.UI
             else
             {
                 stealProgressTimer = 0f;
-                objectiveText.text = $"Несёшь подарки: {carried} / {local.Definition.giftCapacity} — беги в свой круг!";
+                objectiveText.text = UiText.Format("carrying", carried, local.Definition.giftCapacity);
                 stealFill.fillAmount = 0f;
             }
         }
@@ -656,10 +688,10 @@ namespace Christmas.UI
             death.alpha = Mathf.MoveTowards(death.alpha, dead ? 1f : 0f, Time.deltaTime * 4f);
             if (!dead) return;
             double remaining = local.Health.RespawnAt.Value - ServerNow();
-            deathTimer.text = $"Возрождение через {Mathf.Max(0, Mathf.CeilToInt((float)remaining))}";
+            deathTimer.text = UiText.Format("respawn_in", Mathf.Max(0, Mathf.CeilToInt((float)remaining)));
             var cam = ThirdPersonCamera.Instance;
             var watched = cam != null && cam.Target != null ? cam.Target.GetComponent<HeroAvatar>() : null;
-            spectateLabel.text = watched != null && watched != local ? $"Наблюдение: {NameOf(watched)}  ·  клик — следующий" : "";
+            spectateLabel.text = watched != null && watched != local ? UiText.Format("spectating", NameOf(watched)) : "";
         }
 
         void UpdateSpectate(HeroAvatar local)
@@ -689,20 +721,19 @@ namespace Christmas.UI
                 switch (match.Phase.Value)
                 {
                     case MatchPhase.Countdown:
-                        title = seconds > 0 ? seconds.ToString() : "ВПЕРЁД!";
-                        sub = $"Раунд {match.Round.Value} · собери больше подарков";
+                        title = seconds > 0 ? seconds.ToString() : UiText.Get("go");
+                        sub = MatchManager.IsDeathmatch ? UiText.Format("dm_sub", match.Rules.deathmatchKillTarget) : UiText.Format("round_sub", match.Round.Value, match.MaxRounds);
                         break;
                     case MatchPhase.RoundOver:
-                        title = match.LastWinner.Value == Team.None ? "НИЧЬЯ" : $"{match.LastWinner.Value.DisplayName().ToUpperInvariant()} ВЗЯЛИ РАУНД";
-                        sub = $"Счёт по раундам {match.RedRounds.Value} : {match.BlueRounds.Value}";
+                        title = match.LastWinner.Value == Team.None ? UiText.Get("draw") : UiText.Format("round_won", match.LastWinner.Value.DisplayName().ToUpperInvariant());
+                        sub = UiText.Format("rounds_score", match.RedRounds.Value, match.BlueRounds.Value);
                         break;
                     case MatchPhase.MatchOver:
-                        title = match.RedRounds.Value == match.BlueRounds.Value ? "НИЧЬЯ!" : $"ПОБЕДА: {(match.RedRounds.Value > match.BlueRounds.Value ? Team.Red : Team.Blue).DisplayName().ToUpperInvariant()}";
-                        sub = "С Новым годом! Новый матч скоро начнётся";
+                        title = null;
                         break;
                     case MatchPhase.Warmup:
-                        title = "РАЗМИНКА";
-                        sub = "Выбери героя — матч скоро начнётся";
+                        title = MatchManager.IsDeathmatch ? UiText.Get("dm_title") : UiText.Get("warmup");
+                        sub = UiText.Get("warmup_sub");
                         break;
                 }
             }
@@ -722,6 +753,7 @@ namespace Christmas.UI
             bool show = match == null || match.Phase.Value is MatchPhase.Warmup or MatchPhase.Countdown
                 || (match.Phase.Value == MatchPhase.Playing && match.Round.Value == 1 && match.Rules.roundDuration - match.PhaseRemaining < 25f);
             hint.alpha = Mathf.MoveTowards(hint.alpha, show ? 1f : 0f, Time.deltaTime * 2f);
+            if (hint.alpha > 0f) hintBody.text = UiText.Get(MatchManager.IsDeathmatch ? "hint_body_dm" : "hint_body");
         }
 
         void UpdateScoreboard()
@@ -740,7 +772,7 @@ namespace Christmas.UI
             {
                 if (session.Team.Value != team || row >= 3) continue;
                 string hero = session.HasHero.Value && roster != null && roster.TryGet(session.Hero.Value, out var def) ? def.displayName.ToString() : "—";
-                cells[row, 0].text = session.DisplayName + (session.IsBot.Value ? "  · бот" : "");
+                cells[row, 0].text = session.DisplayName + (session.IsBot.Value ? UiText.Get("bot_tag") : "");
                 cells[row, 0].color = session == PlayerSession.Local ? UiKit.Berry : UiKit.Ink;
                 cells[row, 1].text = hero;
                 cells[row, 2].text = session.Kills.Value.ToString();
@@ -758,15 +790,18 @@ namespace Christmas.UI
             if (local == null || root == null) return;
             if (attackerId == local.NetworkObjectId && target.Avatar != local)
             {
-                hitUntil = Time.time + 0.18f;
+                hitUntil = Time.time + 0.22f;
+                killMarker = false;
                 SpawnFloater(point, amount);
+                Audio.GameAudio.PlayUi(Audio.Sfx.HitMarker, 0.55f);
             }
             if (target.Avatar == local) hurtUntil = Time.time + 0.45f;
         }
 
         void SpawnFloater(Vector3 world, float amount)
         {
-            var label = UiKit.Label(root, "Damage", Mathf.RoundToInt(amount).ToString(), amount >= 60f ? 34 : 26, amount >= 60f ? UiKit.Gold : Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 40f), true, 2f);
+            bool big = amount >= 60f;
+            var label = UiKit.Label(root, "Damage", Mathf.RoundToInt(amount).ToString(), big ? 52 : 38, big ? UiKit.Gold : new Color(1f, 0.95f, 0.85f), TextAnchor.MiddleCenter, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(180f, 64f), true, 3f);
             floaters.Add(new Floater { Label = label, World = world + Random.insideUnitSphere * 0.3f, Time = Time.time });
         }
 
@@ -797,12 +832,21 @@ namespace Christmas.UI
                 var color = f.Label.color;
                 color.a = 1f - Mathf.Clamp01((age - 0.5f) / 0.4f);
                 f.Label.color = color;
-                rect.localScale = Vector3.one * (1f + Mathf.Max(0f, 0.15f - age) * 3f);
+                rect.localScale = Vector3.one * (1f + Mathf.Max(0f, 0.2f - age) * 4f);
             }
         }
 
         void OnAnyKilled(HeroAvatar killer, HeroAvatar victim)
         {
+            var me = HeroAvatar.Local;
+            if (me != null && killer == me && victim != me)
+            {
+                hitUntil = Time.time + 0.35f;
+                killMarker = true;
+                Audio.GameAudio.PlayUi(Audio.Sfx.KillConfirm, 0.9f);
+                var voice = me.GetComponent<Audio.HeroAudio>();
+                if (voice != null) voice.SayKill();
+            }
             if (feedRoot == null) return;
             var entry = UiKit.Rect("Entry", feedRoot, new Vector2(1f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(440f, 38f));
             UiKit.Image(entry, "Border", UiKit.Rounded, killer != null ? killer.Team.Value.ToColor() : UiKit.Gold, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(440f, 36f), true);

@@ -1,0 +1,15 @@
+[Unit]
+Description=Gift Rush room manager
+After=network.target
+
+[Service]
+User=__USER__
+WorkingDirectory=/srv/christmas/server
+Environment=ROOM_MAX=6
+ExecStart=/usr/bin/python3 /srv/christmas/rooms.py
+Restart=always
+RestartSec=2
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target
