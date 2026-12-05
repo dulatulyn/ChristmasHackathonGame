@@ -272,7 +272,7 @@ AnimatorState:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: SlideStart
-  m_Speed: 1.5
+  m_Speed: 1.6
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -1208266441643900779}
@@ -286,7 +286,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -203655887218126122, guid: c5d77f05a6b8e4009813a8a34115941d, type: 3}
+  m_Motion: {fileID: -3253842769541063390, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
@@ -585,7 +585,7 @@ AnimatorState:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: JumpStart
-  m_Speed: 1.8
+  m_Speed: 2.2
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -6881325212833256696}
@@ -599,7 +599,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -203655887218126122, guid: 2dd97c09299aa4595b27b3facdb16d60, type: 3}
+  m_Motion: {fileID: -1862932125039169580, guid: c4caea4a15add4144bc28ac3fb4d932a, type: 3}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
@@ -810,7 +810,7 @@ AnimatorState:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Land
-  m_Speed: 1.8
+  m_Speed: 2.2
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -3840936242675996298}
@@ -825,7 +825,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -203655887218126122, guid: dd6b6e0c2125d409aa18b248d87742f7, type: 3}
+  m_Motion: {fileID: 4832780573735333345, guid: c4caea4a15add4144bc28ac3fb4d932a, type: 3}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
@@ -1267,7 +1267,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -203655887218126122, guid: ce146f8fe93ae401e979436e5622d87a, type: 3}
+  m_Motion: {fileID: -3659967873887649963, guid: c4caea4a15add4144bc28ac3fb4d932a, type: 3}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 

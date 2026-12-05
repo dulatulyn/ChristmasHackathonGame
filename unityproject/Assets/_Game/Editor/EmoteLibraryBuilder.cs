@@ -89,8 +89,7 @@ namespace Christmas.EditorTools
                 });
             }
             library.emotes = entries.ToArray();
-            library.climb = MixamoClip("move_climb_box");
-            if (library.climb == null) clips.TryGetValue("ClimbUp_1m", out library.climb);
+            clips.TryGetValue("ClimbUp_1m", out library.climb);
             EditorUtility.SetDirty(library);
             AssetDatabase.SaveAssets();
             Debug.Log($"Emote library: {library.emotes.Length} emotes, climb {(library.climb != null)}");

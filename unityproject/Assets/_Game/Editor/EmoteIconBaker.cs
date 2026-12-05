@@ -169,7 +169,7 @@ namespace Christmas.EditorTools
             return read;
         }
 
-        [MenuItem("Christmas/Emotes/Apply Mixamo Movement Clips")]
+        [MenuItem("Christmas/Emotes/Restore Movement Clips")]
         public static void ApplyMovement()
         {
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/_Game/Art/Animation/HeroAnimator.controller");
@@ -180,26 +180,28 @@ namespace Christmas.EditorTools
             }
             var map = new System.Collections.Generic.Dictionary<string, (string clip, float speed)>
             {
-                ["SlideStart"] = ("move_slide", 1.5f),
-                ["JumpStart"] = ("move_jump", 1.8f),
-                ["Air"] = ("move_fall", 1f),
-                ["Land"] = ("move_land", 1.8f),
+                ["SlideStart"] = ("Slide_Start", 1.6f),
+                ["Slide"] = ("Slide_Loop", 1f),
+                ["JumpStart"] = ("Jump_Start", 2.2f),
+                ["Air"] = ("Jump_Loop", 1f),
+                ["Land"] = ("Jump_Land", 2.2f),
             };
+            var clips = new System.Collections.Generic.Dictionary<string, AnimationClip>();
+            foreach (var source in new[] { "Assets/ThirdParty/Quaternius/UAL1_Standard.fbx", "Assets/ThirdParty/Quaternius/UAL2_Standard.fbx" })
+                foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(source))
+                    if (asset is AnimationClip c && !c.name.StartsWith("__")) clips.TryAdd(c.name, c);
             int applied = 0;
             foreach (var child in controller.layers[0].stateMachine.states)
             {
                 if (!map.TryGetValue(child.state.name, out var entry)) continue;
-                AnimationClip clip = null;
-                foreach (var asset in AssetDatabase.LoadAllAssetsAtPath($"Assets/ThirdParty/Mixamo/{entry.clip}.fbx"))
-                    if (asset is AnimationClip c && !c.name.StartsWith("__")) clip = c;
-                if (clip == null) continue;
+                if (!clips.TryGetValue(entry.clip, out var clip)) continue;
                 child.state.motion = clip;
                 child.state.speed = entry.speed;
                 applied++;
             }
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
-            Debug.Log($"Mixamo movement clips applied: {applied}");
+            Debug.Log($"Movement clips restored: {applied}");
         }
     }
 }

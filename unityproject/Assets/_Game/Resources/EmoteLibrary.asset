@@ -229,4 +229,4 @@ MonoBehaviour:
     loop: 1
     duration: 12
     style: 0
-  climb: {fileID: -203655887218126122, guid: 33fd551adf08c4de69a6333ebdff6ed0, type: 3}
+  climb: {fileID: 4767187060131454731, guid: 627748b03e9ec422e940c8f5a764f847, type: 3}
