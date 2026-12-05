@@ -36,9 +36,9 @@ MonoBehaviour:
   carrySpeedMultiplier: 0.85
   primary:
     name:
-      ru: "\u041F\u043E\u0441\u043E\u0445 \u043C\u043E\u0440\u043E\u0437\u0430"
-      kk: "\u0410\u044F\u0437 \u0442\u0430\u044F\u0493\u044B"
-      en: Frost Staff
+      ru: "\u041F\u043E\u0441\u043E\u0445 \u0441\u043E \u0441\u043D\u0435\u0436\u0438\u043D\u043A\u043E\u0439"
+      kk: "\u049A\u0430\u0440\u04B1\u0448\u049B\u044B\u043D\u0434\u044B \u0442\u0430\u044F\u049B"
+      en: "Snowflake Staff"
     fireMode: 1
     damage: 20
     pelletsPerShot: 1
