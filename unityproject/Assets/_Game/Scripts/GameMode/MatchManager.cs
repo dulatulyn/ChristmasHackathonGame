@@ -76,7 +76,7 @@ namespace Christmas.GameMode
         double warmupStartedAt;
 
         public GameRules Rules => rules;
-        public double Now => NetworkManager != null && NetworkManager.IsListening ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
+        public double Now => Core.GameClock.Now;
         public float PhaseRemaining => Mathf.Max(0f, (float)(PhaseEndsAt.Value - Now));
 
         public static bool MovementLocked => Instance != null && Instance.Phase.Value == MatchPhase.Countdown;

@@ -987,11 +987,7 @@ namespace Christmas.UI
             return avatar.TryGetSession(out var session) ? $"{session.DisplayName} · {hero}" : hero;
         }
 
-        static double ServerNow()
-        {
-            var manager = NetworkManager.Singleton;
-            return manager != null && manager.IsListening ? manager.ServerTime.Time : 0;
-        }
+        static double ServerNow() => GameClock.Now;
 
         static void SetActive(Transform target, bool active)
         {

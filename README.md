@@ -130,6 +130,8 @@ deploy/                    Caddy, systemd, менеджер комнат, скр
 | Снегурка (Снегурочка, упрощена) | sanya4694 | CC BY 4.0 | https://sketchfab.com/3d-models/323dcb057736485da7e5714a6ff18360 |
 | Rubik Mono One (шрифт) | Hubert & Fischer | SIL OFL 1.1 | https://fonts.google.com/specimen/Rubik+Mono+One |
 | Иконки способностей и HUD (28 шт., список в `Assets/_Game/Resources/Icons/IconCredits.txt`) | Lorc, Delapouite, Skoll, sbed, Caro Asercion, rihlsul — game-icons.net | CC BY 3.0 | https://game-icons.net |
+| Предметы в руках героев: труба (Poly by Google), снежная лопата (S. Paul Michael), сырный клин (bobbeh) | Poly Pizza | CC BY 3.0 | https://poly.pizza/m/dKjB2Gm4-rj, https://poly.pizza/m/2uDs-sajtRX, https://poly.pizza/m/YlnOVBkMsI |
+| Предметы в руках героев: кристальная палочка (khiem012156), деревянный посох и снежинка (Quaternius), трость-леденец (Kenney Holiday Kit) | Poly Pizza, Kenney | CC0 | https://poly.pizza/m/xKWspE6uOZ, https://poly.pizza/m/PnGRvO4Lwd, https://poly.pizza/m/VHDU6OgUHN |
 | Particle Pack, Smoke Particles | Kenney | CC0 | https://kenney.nl/assets/particle-pack |
 | Medieval Village MegaKit (дома, стены, крыши) | Quaternius | CC0 | https://opengameart.org/content/medieval-village-megakit |
 | Fantasy Props MegaKit (лавки, бочки, скамейки) | Quaternius | CC0 | https://opengameart.org/content/fantasy-props-megakit |

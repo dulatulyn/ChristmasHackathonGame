@@ -43,7 +43,7 @@ namespace Christmas.Heroes
         WeaponStats sniperWeapon;
 
         HeroDefinition Def => avatar.Definition;
-        double Now => NetworkManager != null && NetworkManager.IsListening ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
+        double Now => Core.GameClock.Now;
 
         public float UltRequired => Def != null ? Def.ultChargeRequired : 1000f;
         public float UltFraction => Mathf.Clamp01(UltCharge.Value / UltRequired);

@@ -30,6 +30,7 @@ namespace Christmas.EditorTools
         const string SnowmanControllerPath = AnimationFolder + "/SnowmanAnimator.controller";
         const string MaskPath = AnimationFolder + "/UpperBody.mask";
         const string ModelFolder = "Assets/_Game/Prefabs/Heroes/Models";
+        const string ItemFolder = ThirdParty + "/Props/HeroItems";
         const string MaterialFolder = "Assets/_Game/Art/Materials";
 
         static readonly string[] LoopHints = { "_Loop", "Idle", "Walking", "Running", "Crouching", "Sneaking", "Aiming", "Shooting" };
@@ -544,43 +545,95 @@ namespace Christmas.EditorTools
             weapon.rotation = Quaternion.LookRotation(hand.root.forward, Vector3.up);
             weapon.gameObject.AddComponent<WeaponHold>();
 
-            var metal = TintMaterial("M_WeaponMetal", new Color(0.25f, 0.26f, 0.3f));
-            var accent = TintMaterial($"M_WeaponAccent_{hero}", Color.Lerp(heroColor, Color.white, 0.2f));
-            var wood = TintMaterial("M_WeaponWood", new Color(0.45f, 0.28f, 0.15f));
-            var ice = TintMaterial("M_WeaponIce", new Color(0.7f, 0.9f, 1f));
-
-            switch (hero)
+            var item = hero switch
             {
-                case HeroId.Nutcracker:
-                    Part(weapon, PrimitiveType.Cylinder, new Vector3(0f, 0.02f, 0.3f), new Vector3(0.09f, 0.32f, 0.09f), Quaternion.Euler(90f, 0f, 0f), metal);
-                    Part(weapon, PrimitiveType.Cube, new Vector3(0f, -0.04f, 0.02f), new Vector3(0.08f, 0.14f, 0.3f), Quaternion.identity, wood);
-                    Part(weapon, PrimitiveType.Sphere, new Vector3(0f, 0.02f, 0.63f), Vector3.one * 0.13f, Quaternion.identity, accent);
-                    break;
-                case HeroId.MouseKing:
-                    Part(weapon, PrimitiveType.Cylinder, new Vector3(0f, 0.02f, 0.25f), new Vector3(0.14f, 0.22f, 0.14f), Quaternion.Euler(90f, 0f, 0f), metal);
-                    Part(weapon, PrimitiveType.Cube, new Vector3(0f, -0.05f, 0f), new Vector3(0.09f, 0.16f, 0.26f), Quaternion.identity, accent);
-                    break;
-                case HeroId.SnowMaiden:
-                    Part(weapon, PrimitiveType.Cube, new Vector3(0f, 0f, 0.2f), new Vector3(0.07f, 0.08f, 0.5f), Quaternion.identity, accent);
-                    Part(weapon, PrimitiveType.Cube, new Vector3(0f, 0f, 0.38f), new Vector3(0.5f, 0.04f, 0.04f), Quaternion.identity, ice);
-                    break;
-                case HeroId.DedMoroz:
-                    Part(weapon, PrimitiveType.Cylinder, new Vector3(0f, 0.2f, 0.05f), new Vector3(0.05f, 0.85f, 0.05f), Quaternion.identity, wood);
-                    Part(weapon, PrimitiveType.Sphere, new Vector3(0f, 1.08f, 0.05f), Vector3.one * 0.22f, Quaternion.identity, ice);
-                    break;
-                case HeroId.ChristmasTree:
-                    Part(weapon, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.22f), new Vector3(0.1f, 0.2f, 0.1f), Quaternion.Euler(90f, 0f, 0f), accent);
-                    Part(weapon, PrimitiveType.Sphere, new Vector3(0f, 0f, 0.44f), new Vector3(0.12f, 0.12f, 0.16f), Quaternion.identity, wood);
-                    break;
-                case HeroId.Snowman:
-                    Part(weapon, PrimitiveType.Cylinder, new Vector3(0f, 0.03f, 0.25f), new Vector3(0.17f, 0.26f, 0.17f), Quaternion.Euler(90f, 0f, 0f), ice);
-                    Part(weapon, PrimitiveType.Sphere, new Vector3(0f, 0.03f, 0.52f), Vector3.one * 0.16f, Quaternion.identity, TintMaterial("M_WeaponSnow", Color.white));
-                    break;
+                HeroId.Nutcracker => new HeldItem("Item_Trumpet", true, new Vector3(0f, 0.04f, 0.02f), new Vector3(0f, 0.07f, 0.4f)),
+                HeroId.MouseKing => new HeldItem("Item_Cheese", false, new Vector3(0f, 0.02f, 0.17f), new Vector3(0f, 0.02f, 0.36f), new Vector3(0f, 90f, 0f), new Color(1f, 0.8f, 0.28f)),
+                HeroId.SnowMaiden => new HeldItem("Item_CrystalWand", true, Vector3.zero, new Vector3(0f, 0.1f, 0.56f)),
+                HeroId.DedMoroz => new HeldItem("Item_FrostStaff", false, new Vector3(0f, 0f, 0.05f), new Vector3(0f, 0.99f, 0.05f)),
+                HeroId.ChristmasTree => new HeldItem("Item_CandyCane", false, new Vector3(0f, 0f, 0.04f), new Vector3(0f, 0.55f, 0.04f), texture: ThirdParty + "/Props/kenney-holiday-kit/Textures/colormap.png"),
+                _ => new HeldItem("Item_SnowShovel", true, new Vector3(0f, -0.04f, 0f), new Vector3(0f, 0.2f, 0.88f)),
+            };
+
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>($"{ItemFolder}/{item.Model}.fbx");
+            if (source != null)
+            {
+                var model = (GameObject)Object.Instantiate(source, weapon);
+                model.name = item.Model;
+                model.transform.localPosition = item.Offset;
+                model.transform.localRotation = (item.Forward ? Quaternion.Euler(80f, 0f, 0f) : Quaternion.identity) * Quaternion.Euler(item.Euler);
+                model.transform.localScale = Vector3.one;
+                int index = 0;
+                foreach (var renderer in model.GetComponentsInChildren<Renderer>())
+                {
+                    var mats = renderer.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        string materialName = $"M_Item_{item.Model}_{index++}";
+                        if (mats[i] != null && mats[i].name.StartsWith("Snowflake")) mats[i] = TintMaterial(materialName, new Color(0.78f, 0.93f, 1f));
+                        else if (item.Tint.HasValue) mats[i] = TintMaterial(materialName, item.Tint.Value);
+                        else if (!string.IsNullOrEmpty(item.Texture))
+                        {
+                            mats[i] = TintMaterial(materialName, Color.white);
+                            mats[i].SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(item.Texture));
+                            EditorUtility.SetDirty(mats[i]);
+                        }
+                        else mats[i] = ToonFrom(mats[i], materialName, null);
+                    }
+                    renderer.sharedMaterials = mats;
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
             }
+            else Debug.LogWarning($"Missing held item {item.Model}");
 
             var muzzle = new GameObject("Muzzle").transform;
             muzzle.SetParent(weapon, false);
-            muzzle.localPosition = hero == HeroId.DedMoroz ? new Vector3(0f, 1.08f, 0.05f) : new Vector3(0f, 0.02f, 0.62f);
+            muzzle.localPosition = item.Muzzle;
+        }
+
+        readonly struct HeldItem
+        {
+            public readonly string Model;
+            public readonly bool Forward;
+            public readonly Vector3 Offset;
+            public readonly Vector3 Muzzle;
+            public readonly Vector3 Euler;
+            public readonly Color? Tint;
+            public readonly string Texture;
+
+            public HeldItem(string model, bool forward, Vector3 offset, Vector3 muzzle, Vector3 euler = default, Color? tint = null, string texture = null)
+            {
+                Texture = texture;
+                Model = model;
+                Forward = forward;
+                Offset = offset;
+                Muzzle = muzzle;
+                Euler = euler;
+                Tint = tint;
+            }
+        }
+
+        [MenuItem("Christmas/Heroes/Rebuild Held Items")]
+        public static void RebuildHeldItems()
+        {
+            foreach (HeroId hero in System.Enum.GetValues(typeof(HeroId)))
+            {
+                string path = $"{ModelFolder}/Model_{hero}.prefab";
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) continue;
+                var definition = AssetDatabase.LoadAssetAtPath<HeroDefinition>($"Assets/_Game/Data/Heroes/Hero_{hero}.asset");
+                var root = PrefabUtility.LoadPrefabContents(path);
+                var hold = root.GetComponentInChildren<WeaponHold>(true);
+                if (hold != null)
+                {
+                    var hand = hold.transform.parent;
+                    Object.DestroyImmediate(hold.gameObject);
+                    BuildWeapon(hero, hand, definition != null ? definition.color : Color.white);
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                }
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("Held items rebuilt");
         }
 
         static void Part(Transform parent, PrimitiveType type, Vector3 position, Vector3 scale, Quaternion rotation, Material material)
