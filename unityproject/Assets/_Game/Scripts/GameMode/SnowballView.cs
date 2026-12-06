@@ -174,7 +174,7 @@ namespace Christmas.GameMode
                 if (visual.Loop != null)
                 {
                     float speed = distance / Mathf.Max(dt, 0.001f);
-                    visual.Loop.volume = Mathf.MoveTowards(visual.Loop.volume, Mathf.Clamp01(speed / 4f) * 0.7f, dt * 3f);
+                    visual.Loop.volume = Mathf.MoveTowards(visual.Loop.volume, Mathf.Clamp01(speed / 4f) * 0.7f * GameAudio.SfxLevel, dt * 3f);
                     visual.Loop.pitch = Mathf.Lerp(1.15f, 0.75f, Mathf.InverseLerp(0.5f, 3f, visual.Radius));
                 }
             }

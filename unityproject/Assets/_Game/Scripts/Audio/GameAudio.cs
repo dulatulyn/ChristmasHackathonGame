@@ -69,6 +69,8 @@ namespace Christmas.Audio
     public class GameAudio : MonoBehaviour
     {
         const string VolumeKey = "settings.volume";
+        public const float SfxLevel = 0.3f;
+        const float MusicLevel = 0.3f;
         const string MusicKey = "settings.music";
 
         static readonly Dictionary<Sfx, string[]> Files = new()
@@ -240,7 +242,7 @@ namespace Christmas.Audio
             source.transform.position = position;
             source.maxDistance = range;
             source.pitch = 1f + Random.Range(-pitchVariance, pitchVariance);
-            source.volume = volumeScale;
+            source.volume = volumeScale * SfxLevel;
             source.clip = clip;
             source.Play();
         }
@@ -253,7 +255,7 @@ namespace Christmas.Audio
             var source = instance.flat[instance.nextFlat];
             instance.nextFlat = (instance.nextFlat + 1) % instance.flat.Count;
             source.pitch = 1f;
-            source.volume = volumeScale;
+            source.volume = volumeScale * SfxLevel;
             source.clip = clip;
             source.Play();
         }
@@ -308,7 +310,7 @@ namespace Christmas.Audio
             source.minDistance = 2f;
             source.maxDistance = range;
             source.dopplerLevel = 0f;
-            source.volume = volumeScale;
+            source.volume = volumeScale * SfxLevel;
             source.Play();
             return source;
         }
@@ -365,7 +367,7 @@ namespace Christmas.Audio
                 }
             }
 
-            float wanted = currentTrack == MusicTrack.Battle ? 0.22f : 0.35f;
+            float wanted = (currentTrack == MusicTrack.Battle ? 0.22f : 0.35f) * MusicLevel;
             foreach (var source in new[] { musicA, musicB })
             {
                 bool active = source.clip != null && currentTrack != MusicTrack.None && source.clip == ClipFor(currentTrack);
@@ -385,8 +387,8 @@ namespace Christmas.Audio
         {
             if (wind.clip == null) wind.clip = Clip("Sfx", "wind_loop");
             if (town.clip == null) town.clip = Clip("Sfx", "town_loop");
-            float windTarget = ambienceOn ? 0.28f : 0.16f;
-            float townTarget = ambienceOn ? 0.12f : 0f;
+            float windTarget = (ambienceOn ? 0.28f : 0.16f) * SfxLevel;
+            float townTarget = (ambienceOn ? 0.12f : 0f) * SfxLevel;
             if (wind.clip != null && !wind.isPlaying) wind.Play();
             if (town.clip != null && !town.isPlaying && townTarget > 0f) town.Play();
             wind.volume = Mathf.MoveTowards(wind.volume, windTarget, Time.unscaledDeltaTime * 0.2f);
@@ -401,7 +403,7 @@ namespace Christmas.Audio
             var source = instance.flat[instance.nextFlat];
             instance.nextFlat = (instance.nextFlat + 1) % instance.flat.Count;
             source.pitch = 1f;
-            source.volume = 0.7f;
+            source.volume = 0.7f * MusicLevel;
             source.clip = clip;
             source.Play();
         }

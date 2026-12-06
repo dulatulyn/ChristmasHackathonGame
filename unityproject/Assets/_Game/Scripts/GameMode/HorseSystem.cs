@@ -153,7 +153,7 @@ namespace Christmas.GameMode
             rockPhase += Time.deltaTime * (rider != null ? 9f : 2.2f);
             rockAngle = Mathf.Sin(rockPhase) * 16f * intensity;
             rocker.localRotation = Quaternion.Euler(rockAngle, 0f, 0f);
-            if (rideLoop != null) rideLoop.volume = 0.2f + intensity * 0.5f;
+            if (rideLoop != null) rideLoop.volume = (0.2f + intensity * 0.5f) * GameAudio.SfxLevel;
 
             HandleInput(match);
         }

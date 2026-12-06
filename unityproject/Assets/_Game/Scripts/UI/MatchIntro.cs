@@ -122,8 +122,7 @@ namespace Christmas.UI
             ThirdPersonCamera.Instance.Cinematic = true;
             Audio.GameAudio.PlayUi(Audio.Sfx.RoundStart, 0.5f);
             caption.text = UiText.Get(MatchManager.IsSnowball ? "snow_contest" : "contest");
-            float narration = Audio.GameAudio.PlayVoice(MatchManager.IsSnowball ? "narrator_snow_contest" : "narrator_contest", null, 1f);
-            NarrationUntil = Time.time + Mathf.Max(0f, narration);
+            NarrationUntil = Time.time;
         }
 
         void End(ThirdPersonCamera cam, HeroAvatar local)
