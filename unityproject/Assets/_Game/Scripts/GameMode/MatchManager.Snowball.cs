@@ -69,7 +69,7 @@ namespace Christmas.GameMode
         public const float WallDepth = 0.7f;
         const float PushForce = 44f;
         const float PushWindow = 0.3f;
-        const float GrowthFactor = 0.72f;
+        const float GrowthFactor = 0.5f;
         const float SnowFriction = 2.3f;
         const float IceFriction = 0.35f;
         const float BallTopSpeed = 7f;

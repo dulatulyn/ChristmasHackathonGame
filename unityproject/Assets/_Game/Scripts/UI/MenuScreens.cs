@@ -442,7 +442,7 @@ namespace Christmas.UI
             {
                 var won = match.MatchWinner.Value;
                 resultsTitle.text = won == Team.None ? UiText.Get("draw") : won == local.Team.Value ? UiText.Get("you_won") : UiText.Get("you_lost");
-                resultsWish.text = won == Team.None ? UiText.Get("wish_draw") : UiText.Get("wish_snow");
+                resultsWish.text = won == Team.None ? UiText.Get("wish_draw") : UiText.Format("wish_snow", won.DisplayName());
                 var balls = match.Balls.Value;
                 var line = new System.Text.StringBuilder();
                 for (int i = 0; i < GameMode.MatchManager.BallCount; i++)

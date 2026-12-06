@@ -123,7 +123,8 @@ namespace Christmas.Bots
             int own = avatar.Team.Value.SnowIndex();
             if (match == null || field == null || own < 0) return;
 
-            if (enemy != null && Vector3.Distance(transform.position, enemy.transform.position) < 9f)
+            float enemyDistance = enemy != null ? Vector3.Distance(transform.position, enemy.transform.position) : float.MaxValue;
+            if (enemyDistance < 9f)
             {
                 if (Time.time >= nextWall && Random.value < 0.35f)
                 {
@@ -133,7 +134,7 @@ namespace Christmas.Bots
                     if (toEnemy.sqrMagnitude > 0.01f)
                         match.ServerBuildWall(avatar, transform.position + toEnemy.normalized * 2.4f, Mathf.Atan2(toEnemy.x, toEnemy.z) * Mathf.Rad2Deg);
                 }
-                if (Random.value < 0.65f)
+                if (enemyDistance < 5f || Random.value < 0.3f)
                 {
                     SetGoal(Goal.Fight, enemy.transform.position);
                     return;

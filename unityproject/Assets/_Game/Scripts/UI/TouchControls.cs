@@ -41,8 +41,8 @@ namespace Christmas.UI
             root.anchorMax = Vector2.one;
             root.sizeDelta = Vector2.zero;
 
-            stickBase = UiKit.Image(root, "StickBase", UiKit.Ring, new Color(1f, 1f, 1f, 0.35f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(230f, 230f), new Vector2(StickRadius * 2f, StickRadius * 2f)).rectTransform;
-            stickKnob = UiKit.Image(root, "StickKnob", UiKit.Circle, new Color(1f, 1f, 1f, 0.55f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(230f, 230f), new Vector2(96f, 96f)).rectTransform;
+            stickBase = UiKit.Image(root, "StickBase", UiKit.Ring, new Color(1f, 1f, 1f, 0.35f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(300f, 360f), new Vector2(StickRadius * 2f, StickRadius * 2f)).rectTransform;
+            stickKnob = UiKit.Image(root, "StickKnob", UiKit.Circle, new Color(1f, 1f, 1f, 0.55f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(300f, 360f), new Vector2(96f, 96f)).rectTransform;
 
             AddPad(TouchButton.Fire, "touch_fire", new Vector2(-210f, 250f), 180f, UiKit.Candy);
             AddPad(TouchButton.Jump, "touch_jump", new Vector2(-75f, 120f), 118f, UiKit.Pine);
@@ -133,8 +133,8 @@ namespace Christmas.UI
             TouchInput.Move = move;
             if (!stick)
             {
-                stickBase.anchoredPosition = new Vector2(230f, 230f);
-                stickKnob.anchoredPosition = new Vector2(230f, 230f);
+                stickBase.anchoredPosition = new Vector2(300f, 360f);
+                stickKnob.anchoredPosition = new Vector2(300f, 360f);
             }
             foreach (var pad in pads)
             {
