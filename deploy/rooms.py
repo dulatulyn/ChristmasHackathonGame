@@ -149,7 +149,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         name = clean(data.get("name"), 32) or "Lobby"
         owner = clean(data.get("owner"), 16) or "?"
-        mode = "dm" if data.get("mode") == "dm" else "gifts"
+        mode = data.get("mode") if data.get("mode") in ("dm", "snow") else "gifts"
         bots = bool(data.get("bots", True))
         quick = bool(data.get("quick", False))
         index = spawn(name, mode, bots, owner, quick)

@@ -64,6 +64,7 @@ namespace Christmas.Heroes
             Weapon = GetComponent<Combat.HeroWeapon>();
             Abilities = GetComponent<HeroAbilities>();
             if (!Application.isBatchMode && GetComponent<HeroFreeze>() == null) gameObject.AddComponent<HeroFreeze>();
+            if (!Application.isBatchMode && GetComponent<GameMode.SnowballControls>() == null) gameObject.AddComponent<GameMode.SnowballControls>();
             if (!Application.isBatchMode && GetComponent<Audio.HeroAudio>() == null) gameObject.AddComponent<Audio.HeroAudio>();
             if (!Application.isBatchMode && GetComponent<Emotes.HeroEmotes>() == null) gameObject.AddComponent<Emotes.HeroEmotes>();
         }

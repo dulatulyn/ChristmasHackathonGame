@@ -26,25 +26,25 @@ namespace Christmas.Core
 
         public static bool GameplayBlocked { get; set; }
 
-        public static Vector2 Move => Gameplay ? move.ReadValue<Vector2>() : Vector2.zero;
-        public static Vector2 Look => Gameplay ? look.ReadValue<Vector2>() : Vector2.zero;
-        public static bool FireHeld => Gameplay && fire.IsPressed();
-        public static bool FirePressed => Gameplay && fire.WasPressedThisFrame();
-        public static bool JumpPressed => Gameplay && jump.WasPressedThisFrame();
-        public static bool DashPressed => Gameplay && dash.WasPressedThisFrame();
-        public static bool CrouchHeld => Gameplay && crouch.IsPressed();
-        public static bool Ability1Pressed => Gameplay && ability1.WasPressedThisFrame();
-        public static bool Ability2Pressed => Gameplay && ability2.WasPressedThisFrame();
-        public static bool UltimatePressed => Gameplay && ultimate.WasPressedThisFrame();
-        public static bool ReloadPressed => Gameplay && reload.WasPressedThisFrame();
-        public static bool MenuPressed => Ensure() && menu.WasPressedThisFrame();
-        public static bool ScoreboardHeld => Ensure() && scoreboard.IsPressed();
+        public static Vector2 Move => Gameplay ? Combine(move.ReadValue<Vector2>(), TouchInput.Active ? TouchInput.Move : Vector2.zero) : Vector2.zero;
+        public static Vector2 Look => Gameplay ? look.ReadValue<Vector2>() + TouchInput.Look : Vector2.zero;
+        public static bool FireHeld => Gameplay && (fire.IsPressed() || TouchInput.Held(TouchButton.Fire));
+        public static bool FirePressed => Gameplay && (fire.WasPressedThisFrame() || TouchInput.Pressed(TouchButton.Fire));
+        public static bool JumpPressed => Gameplay && (jump.WasPressedThisFrame() || TouchInput.Pressed(TouchButton.Jump));
+        public static bool DashPressed => Gameplay && (dash.WasPressedThisFrame() || TouchInput.Pressed(TouchButton.Dash));
+        public static bool CrouchHeld => Gameplay && (crouch.IsPressed() || TouchInput.Held(TouchButton.Crouch));
+        public static bool Ability1Pressed => Gameplay && (ability1.WasPressedThisFrame() || TouchInput.Pressed(TouchButton.Ability1));
+        public static bool Ability2Pressed => Gameplay && (ability2.WasPressedThisFrame() || TouchInput.Pressed(TouchButton.Ability2));
+        public static bool UltimatePressed => Gameplay && (ultimate.WasPressedThisFrame() || TouchInput.Pressed(TouchButton.Ultimate));
+        public static bool ReloadPressed => Gameplay && (reload.WasPressedThisFrame() || TouchInput.Pressed(TouchButton.Reload));
+        public static bool MenuPressed => Ensure() && (menu.WasPressedThisFrame() || TouchInput.Pressed(TouchButton.Menu));
+        public static bool ScoreboardHeld => Ensure() && (scoreboard.IsPressed() || TouchInput.Held(TouchButton.Scoreboard));
         public static bool PointerPressed => Ensure() && fire.WasPressedThisFrame();
-        public static bool AimHeld => Gameplay && aim.IsPressed();
+        public static bool AimHeld => Gameplay && (aim.IsPressed() || TouchInput.Held(TouchButton.Aim));
         public static bool VoiceHeld => Gameplay && voice.IsPressed();
         public static bool EmoteHeld => Gameplay && emote.IsPressed();
         public static bool EmoteReleased => Ensure() && emote.WasReleasedThisFrame();
-        public static bool InteractPressed => Gameplay && interact.WasPressedThisFrame();
+        public static bool InteractPressed => Gameplay && (interact.WasPressedThisFrame() || TouchInput.Pressed(TouchButton.Interact));
         public static bool MapHeld => Gameplay && map.IsPressed();
         public static bool MapPressed => Gameplay && map.WasPressedThisFrame();
 
@@ -91,6 +91,8 @@ namespace Christmas.Core
             }
             return true;
         }
+
+        static Vector2 Combine(Vector2 a, Vector2 b) => b.sqrMagnitude > a.sqrMagnitude ? b : a;
 
         static InputAction Button(string name, string keyboard, string gamepad)
         {

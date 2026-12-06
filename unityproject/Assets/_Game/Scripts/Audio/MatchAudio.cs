@@ -84,6 +84,7 @@ namespace Christmas.Audio
                     if (won) GameAudio.PlayVictory();
                     else GameAudio.PlayUi(Sfx.RoundLose, 0.7f);
                     StartCoroutine(GrantWish(MatchManager.IsDeathmatch ? "narrator_wish_dm"
+                        : MatchManager.IsSnowball ? (match.MatchWinner.Value == Team.None ? "narrator_wish_draw" : "narrator_snow_win")
                         : match.MatchWinner.Value == Team.Red ? "narrator_wish_red"
                         : match.MatchWinner.Value == Team.Blue ? "narrator_wish_blue"
                         : "narrator_wish_draw"));

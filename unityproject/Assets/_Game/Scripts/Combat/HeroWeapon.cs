@@ -149,6 +149,7 @@ namespace Christmas.Combat
                             info.Direction = dir;
                             if (stats.splashRadius > 0f) CombatUtil.Explode(hit.point, stats.splashRadius, info, stats.selfBoost);
                             else if (target != null) target.Health.ServerApplyDamage(info);
+                            else CombatUtil.ReportImpact(hit.point, 0f, info.Amount, avatar);
                         }
                         else
                         {

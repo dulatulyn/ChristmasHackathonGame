@@ -9,6 +9,7 @@ namespace Christmas.GameMode
         static readonly List<TeamSpawnPoint> Points = new();
 
         public Team team = Team.Red;
+        public bool snowField;
 
         void OnEnable() => Points.Add(this);
         void OnDisable() => Points.Remove(this);
@@ -17,7 +18,9 @@ namespace Christmas.GameMode
 
         public static Transform Pick(Team team)
         {
-            var candidates = Points.FindAll(p => p.team == team);
+            bool snow = MatchManager.IsSnowball;
+            var candidates = Points.FindAll(p => p.team == team && p.snowField == snow);
+            if (candidates.Count == 0) candidates = Points.FindAll(p => p.snowField == snow);
             if (candidates.Count == 0) candidates = Points;
             if (candidates.Count == 0) return null;
             NextIndex.TryGetValue(team, out int index);

@@ -146,7 +146,7 @@ namespace Christmas.EditorTools
             renderer.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        static Material TexturedMaterial(string name, string texturePrefix, Color tint, float smoothness)
+        internal static Material TexturedMaterial(string name, string texturePrefix, Color tint, float smoothness)
         {
             var material = LitMaterial(name, tint, smoothness, 0f);
             var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePrefix + "_albedo.jpg");
@@ -209,7 +209,7 @@ namespace Christmas.EditorTools
             return mesh;
         }
 
-        static Mesh SaveMesh(Mesh mesh, string name)
+        internal static Mesh SaveMesh(Mesh mesh, string name)
         {
             string path = $"{MeshFolder}/{name}.asset";
             var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -226,7 +226,7 @@ namespace Christmas.EditorTools
             return mesh;
         }
 
-        static Material LitMaterial(string name, Color color, float smoothness, float metallic)
+        internal static Material LitMaterial(string name, Color color, float smoothness, float metallic)
         {
             string path = $"{MaterialFolder}/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);

@@ -112,17 +112,17 @@ namespace Christmas.UI
         {
             shownForMatch = match.MatchNumber.Value;
             first = local.Team.Value == Team.None ? Team.Red : local.Team.Value;
-            second = first.Opponent();
+            second = MatchManager.IsSnowball ? Team.None : first.Opponent();
             firstShot = BuildShot(first, 1f);
-            secondShot = BuildShot(second, -1f);
+            secondShot = MatchManager.IsSnowball ? AerialShot() : BuildShot(second, -1f);
             duration = Mathf.Min(MatchManager.IntroDuration, match.PhaseRemaining - 1.5f);
             startTime = Time.time;
             showingTeam = Team.None;
             Playing = true;
             ThirdPersonCamera.Instance.Cinematic = true;
             Audio.GameAudio.PlayUi(Audio.Sfx.RoundStart, 0.5f);
-            caption.text = UiText.Get("contest");
-            float narration = Audio.GameAudio.PlayVoice("narrator_contest", null, 1f);
+            caption.text = UiText.Get(MatchManager.IsSnowball ? "snow_contest" : "contest");
+            float narration = Audio.GameAudio.PlayVoice(MatchManager.IsSnowball ? "narrator_snow_contest" : "narrator_contest", null, 1f);
             NarrationUntil = Time.time + Mathf.Max(0f, narration);
         }
 
@@ -132,6 +132,19 @@ namespace Christmas.UI
             group.alpha = 0f;
             cam.Cinematic = false;
             if (local != null) cam.SnapBehind(local.transform);
+        }
+
+        static Shot AerialShot()
+        {
+            var field = SnowField.Instance;
+            Vector3 center = field != null ? field.Center : Vector3.zero;
+            return new Shot
+            {
+                FromPosition = center + new Vector3(-34f, 24f, -30f),
+                ToPosition = center + new Vector3(22f, 19f, -34f),
+                FromLook = center + new Vector3(-6f, 0f, 4f),
+                ToLook = center,
+            };
         }
 
         Shot BuildShot(Team team, float sweep)
@@ -170,6 +183,11 @@ namespace Christmas.UI
 
         void Fill(Team team, HeroAvatar local)
         {
+            if (MatchManager.IsSnowball)
+            {
+                FillSnow(team, local);
+                return;
+            }
             bool ours = team == local.Team.Value;
             teamTitle.text = team.DisplayName().ToUpperInvariant();
             teamTitle.color = Color.Lerp(team.ToColor(), Color.white, 0.25f);
@@ -182,6 +200,38 @@ namespace Christmas.UI
                 string hero = avatar.Definition.displayName.ToString();
                 string color = ColorUtility.ToHtmlStringRGB(Color.Lerp(avatar.Definition.color, Color.white, 0.3f));
                 sb.AppendLine($"<b>{nick}</b>  ·  <color=#{color}>{hero}</color>");
+            }
+            roster.text = sb.ToString().TrimEnd();
+        }
+
+        void FillSnow(Team team, HeroAvatar local)
+        {
+            var sb = new System.Text.StringBuilder();
+            if (team == Team.None)
+            {
+                teamTitle.text = UiText.Get("snow_title");
+                teamTitle.color = Color.white;
+                teamSub.text = UiText.Get("snow_intro_sub");
+                foreach (var squad in TeamExtensions.SnowTeams)
+                {
+                    string color = ColorUtility.ToHtmlStringRGB(Color.Lerp(squad.ToColor(), Color.white, 0.25f));
+                    var heroes = new System.Collections.Generic.List<string>();
+                    foreach (var avatar in HeroAvatar.All)
+                        if (avatar != null && avatar.Team.Value == squad && avatar.Definition != null) heroes.Add(avatar.Definition.displayName.ToString());
+                    sb.AppendLine($"<color=#{color}><b>{squad.DisplayName()}</b></color>  ·  {string.Join(", ", heroes)}");
+                }
+            }
+            else
+            {
+                teamTitle.text = team.DisplayName().ToUpperInvariant();
+                teamTitle.color = Color.Lerp(team.ToColor(), Color.white, 0.25f);
+                teamSub.text = UiText.Get("intro_your_team");
+                foreach (var avatar in HeroAvatar.All)
+                {
+                    if (avatar == null || avatar.Team.Value != team || avatar.Definition == null) continue;
+                    string nick = avatar.TryGetSession(out var session) ? session.DisplayName : "";
+                    sb.AppendLine($"<b>{nick}</b>  ·  {avatar.Definition.displayName}");
+                }
             }
             roster.text = sb.ToString().TrimEnd();
         }

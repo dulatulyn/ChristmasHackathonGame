@@ -71,7 +71,7 @@ namespace Christmas.Core
         {
             bool wantsLock = Target != null && !GameInput.GameplayBlocked && !Cinematic;
             if (!wantsLock && Cursor.lockState == CursorLockMode.Locked) UnlockCursor();
-            if (wantsLock && Cursor.lockState != CursorLockMode.Locked && GameInput.PointerPressed) LockCursor();
+            if (wantsLock && !TouchInput.Active && Cursor.lockState != CursorLockMode.Locked && GameInput.PointerPressed) LockCursor();
         }
 
         void LateUpdate()
@@ -91,7 +91,7 @@ namespace Christmas.Core
             if (Target == null) return;
 
             float look = FovOverride > 0f ? FovOverride / defaultFov : 1f;
-            if (Cursor.lockState == CursorLockMode.Locked)
+            if (Cursor.lockState == CursorLockMode.Locked || TouchInput.Active)
             {
                 Vector2 delta = GameInput.Look * Sensitivity * look;
                 Yaw = Mathf.Repeat(Yaw + delta.x, 360f);

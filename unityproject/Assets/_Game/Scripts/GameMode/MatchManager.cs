@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Christmas.Combat;
 using Christmas.Core;
 using Christmas.Heroes;
 using Christmas.Net;
@@ -12,6 +13,7 @@ namespace Christmas.GameMode
     {
         Gifts,
         Deathmatch,
+        Snowball,
     }
 
     public enum MatchPhase : byte
@@ -29,7 +31,6 @@ namespace Christmas.GameMode
         const float WarmupMinimum = 8f;
         const float QuickWarmupMinimum = 4f;
         const float QuickRoundDuration = 75f;
-        const float QuickOvertime = 20f;
         const float QuickDeathmatchDuration = 120f;
         const int QuickKillTarget = 10;
         const float MatchOverDuration = 15f;
@@ -65,12 +66,12 @@ namespace Christmas.GameMode
         public static bool PendingBots { get; set; } = true;
         public static bool PendingQuick { get; set; }
         public static bool IsDeathmatch => Instance != null && Instance.Mode.Value == GameModeKind.Deathmatch;
-        public int MaxRounds => Quick.Value ? 1 : Mathf.Max(1, rules.roundsToWin * 2 - 1);
-        public int RoundsToWin => Quick.Value ? 1 : rules.roundsToWin;
+        public int MaxRounds => Quick.Value || Mode.Value == GameModeKind.Snowball ? 1 : Mathf.Max(1, rules.roundsToWin * 2 - 1);
+        public int RoundsToWin => Quick.Value || Mode.Value == GameModeKind.Snowball ? 1 : rules.roundsToWin;
         public float RoundDuration => Quick.Value ? QuickRoundDuration : rules.roundDuration;
         public float DeathmatchDuration => Quick.Value ? QuickDeathmatchDuration : rules.deathmatchDuration;
         public int KillTarget => Quick.Value ? QuickKillTarget : rules.deathmatchKillTarget;
-        float OvertimeDuration => Quick.Value ? QuickOvertime : rules.overtimeDuration;
+        float OvertimeDuration => 0f;
 
         readonly Dictionary<HeroAvatar, float> stealProgress = new();
         double warmupStartedAt;
@@ -91,11 +92,14 @@ namespace Christmas.GameMode
             if (!IsServer) return;
             ConfigureRoom();
             if (Mode.Value == GameModeKind.Gifts) SpawnGifts();
+            if (Mode.Value == GameModeKind.Snowball) ServerResetSnowballs();
+            CombatUtil.ServerImpact += OnServerImpact;
             EnterWarmup();
         }
 
         public override void OnNetworkDespawn()
         {
+            CombatUtil.ServerImpact -= OnServerImpact;
             if (Instance == this) Instance = null;
         }
 
@@ -104,7 +108,7 @@ namespace Christmas.GameMode
             if (Net.NetworkLauncher.IsDedicatedServer)
             {
                 string mode = CommandLine.Get("-mode", "gifts");
-                Mode.Value = mode == "dm" ? GameModeKind.Deathmatch : GameModeKind.Gifts;
+                Mode.Value = mode == "dm" ? GameModeKind.Deathmatch : mode == "snow" ? GameModeKind.Snowball : GameModeKind.Gifts;
                 string bots = CommandLine.Get("-bots");
                 if (!string.IsNullOrEmpty(bots)) BotsEnabled.Value = bots != "0";
                 if (CommandLine.Has("-nobots")) BotsEnabled.Value = false;
@@ -158,7 +162,8 @@ namespace Christmas.GameMode
         {
             if (!IsServer || !IsSpawned) return;
             double now = Now;
-            TickHorse(now);
+            if (Mode.Value == GameModeKind.Snowball) TickSnowball(now);
+            else TickHorse(now);
             if (Phase.Value != MatchPhase.Warmup && Phase.Value != MatchPhase.MatchOver && CountActivePlayers() == 0)
             {
                 EnterWarmup();
@@ -170,14 +175,18 @@ namespace Christmas.GameMode
                 case MatchPhase.Warmup:
                     if (Mode.Value == GameModeKind.Gifts) TickGifts(now);
                     int players = CountActivePlayers();
-                    bool bothTeams = Mode.Value == GameModeKind.Deathmatch ? HeroAvatar.All.Count > 1 : HasPlayers(Team.Red) && HasPlayers(Team.Blue);
+                    bool bothTeams = Mode.Value != GameModeKind.Gifts ? HeroAvatar.All.Count > 1 : HasPlayers(Team.Red) && HasPlayers(Team.Blue);
                     WaitingForPlayers.Value = players == 0;
                     if (players > 0 && now - warmupStartedAt > (Quick.Value ? QuickWarmupMinimum : WarmupMinimum) && (bothTeams || now - warmupStartedAt > 20f))
                         StartMatch();
                     break;
 
                 case MatchPhase.Countdown:
-                    if (now >= PhaseEndsAt.Value) SetPhase(MatchPhase.Playing, Mode.Value == GameModeKind.Deathmatch ? DeathmatchDuration : RoundDuration);
+                    if (now >= PhaseEndsAt.Value) SetPhase(MatchPhase.Playing, Mode.Value == GameModeKind.Deathmatch ? DeathmatchDuration : Mode.Value == GameModeKind.Snowball ? SnowballDuration : RoundDuration);
+                    break;
+
+                case MatchPhase.Playing when Mode.Value == GameModeKind.Snowball:
+                    if (now >= PhaseEndsAt.Value) EndSnowball();
                     break;
 
                 case MatchPhase.Playing when Mode.Value == GameModeKind.Deathmatch:
@@ -292,7 +301,8 @@ namespace Christmas.GameMode
             stealProgress.Clear();
             ResetGifts();
             ResetHeroes();
-            bool intro = Round.Value == 1 && Mode.Value == GameModeKind.Gifts;
+            if (Mode.Value == GameModeKind.Snowball) ServerResetSnowballs();
+            bool intro = Round.Value == 1 && Mode.Value != GameModeKind.Deathmatch;
             SetPhase(MatchPhase.Countdown, rules.preRoundCountdown + (intro ? IntroDuration : 0f));
         }
 

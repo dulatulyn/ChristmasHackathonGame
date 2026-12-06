@@ -145,6 +145,8 @@ namespace Christmas.Combat
                 CombatUtil.Explode(point, p.Payload.SplashRadius, damage, p.Payload.SelfBoost);
             else if (target != null)
                 target.Health.ServerApplyDamage(damage);
+            else
+                CombatUtil.ReportImpact(point, 0.2f, damage.Amount, p.Owner);
 
             p.Payload.OnImpact?.Invoke(point, target);
 

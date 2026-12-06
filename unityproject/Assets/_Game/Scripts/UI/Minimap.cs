@@ -154,8 +154,9 @@ namespace Christmas.UI
             if (smallRoot == null) return;
             var local = HeroAvatar.Local;
             var cam = ThirdPersonCamera.Instance;
-            smallRoot.parent.gameObject.SetActive(local != null);
-            if (local == null)
+            bool hidden = local == null || GameMode.MatchManager.IsSnowball;
+            smallRoot.parent.gameObject.SetActive(!hidden);
+            if (hidden)
             {
                 bigGroup.alpha = 0f;
                 return;

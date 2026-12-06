@@ -59,6 +59,8 @@ namespace Christmas.UI
 
         RectTransform root;
         Text redScore;
+        RectTransform redBox;
+        RectTransform blueBox;
         Text blueScore;
         Text clock;
         Text roundLabel;
@@ -186,6 +188,8 @@ namespace Christmas.UI
             nameplates = gameObject.AddComponent<Nameplates>();
             Subtitles.Attach(root);
             gameObject.AddComponent<Minimap>().Build(root);
+            gameObject.AddComponent<SnowballHud>().Build(root);
+            gameObject.AddComponent<TouchControls>().Build(root);
             gameObject.AddComponent<EmoteWheel>().Build(root);
             gameObject.AddComponent<MatchIntro>();
             prompt = UiKit.Label(root, "Prompt", "", 24, UiKit.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 330f), new Vector2(700f, 34f), true, 2.5f);
@@ -272,9 +276,9 @@ namespace Christmas.UI
             var top = UiKit.Rect("Top", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(560f, 92f));
             UiKit.Panel(top, "Plate", UiKit.Berry, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 92f));
 
-            var redBox = UiKit.Panel(top, "RedBox", UiKit.Candy, new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-156f, 4f), new Vector2(92f, 76f), true, UiKit.Cream);
+            redBox = UiKit.Panel(top, "RedBox", UiKit.Candy, new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-156f, 4f), new Vector2(92f, 76f), true, UiKit.Cream);
             redScore = UiKit.Label(redBox, "Score", "0", 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(90f, 70f), true, 3f);
-            var blueBox = UiKit.Panel(top, "BlueBox", new Color(0.14f, 0.38f, 0.9f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(156f, 4f), new Vector2(92f, 76f), true, UiKit.Cream);
+            blueBox = UiKit.Panel(top, "BlueBox", new Color(0.14f, 0.38f, 0.9f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(156f, 4f), new Vector2(92f, 76f), true, UiKit.Cream);
             blueScore = UiKit.Label(blueBox, "Score", "0", 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(90f, 70f), true, 3f);
 
             clock = UiKit.Label(top, "Clock", "5:00", 38, UiKit.Cream, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(200f, 44f), true, 2f);
@@ -471,6 +475,13 @@ namespace Christmas.UI
 
             BuildTeamRows(rect, Team.Red, -118f, scoreRowsRed);
             BuildTeamRows(rect, Team.Blue, -278f, scoreRowsBlue);
+            scoreboardRect = rect;
+            greenGroup = UiKit.Rect("GreenGroup", rect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            greenGroup.anchorMin = Vector2.zero;
+            greenGroup.anchorMax = Vector2.one;
+            greenGroup.sizeDelta = Vector2.zero;
+            BuildTeamRows(greenGroup, Team.Green, -438f, scoreRowsGreen);
+            greenGroup.gameObject.SetActive(false);
             scoreboard.alpha = 0f;
         }
 
@@ -478,11 +489,14 @@ namespace Christmas.UI
         static readonly float[] ColumnWidth = { 270f, 220f, 110f, 110f, 110f };
         readonly Text[,] scoreRowsRed = new Text[3, 5];
         readonly Text[,] scoreRowsBlue = new Text[3, 5];
+        readonly Text[,] scoreRowsGreen = new Text[3, 5];
+        RectTransform scoreboardRect;
+        RectTransform greenGroup;
 
         void BuildTeamRows(RectTransform rect, Team team, float y, Text[,] cells)
         {
             UiKit.Image(rect, $"{team}Bar", UiKit.Rounded, team.ToColor(), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(30f, y), new Vector2(900f, 34f), true);
-            LocalizedLabel.Bind(UiKit.Label(rect, $"{team}Name", "", 18, Color.white, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(46f, y), new Vector2(420f, 30f), true, 1f), team == Team.Red ? "red" : "blue");
+            LocalizedLabel.Bind(UiKit.Label(rect, $"{team}Name", "", 18, Color.white, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(46f, y), new Vector2(420f, 30f), true, 1f), team == Team.Red ? "red" : team == Team.Blue ? "blue" : "green");
             for (int r = 0; r < 3; r++)
             {
                 float rowY = y - 40f - r * 36f;
@@ -556,6 +570,12 @@ namespace Christmas.UI
                 return;
             }
 
+            bool snow = MatchManager.IsSnowball;
+            if (redBox.gameObject.activeSelf == snow)
+            {
+                redBox.gameObject.SetActive(!snow);
+                blueBox.gameObject.SetActive(!snow);
+            }
             if (MatchManager.IsDeathmatch)
             {
                 var me = PlayerSession.Local;
@@ -586,8 +606,8 @@ namespace Christmas.UI
             int toWin = match.RoundsToWin;
             for (int i = 0; i < redPips.Count; i++)
             {
-                redPips[i].gameObject.SetActive(i < toWin);
-                bluePips[i].gameObject.SetActive(i < toWin);
+                redPips[i].gameObject.SetActive(i < toWin && !snow);
+                bluePips[i].gameObject.SetActive(i < toWin && !snow);
                 redPips[i].color = i < match.RedRounds.Value ? UiKit.Gold : new Color(1f, 1f, 1f, 0.22f);
                 bluePips[i].color = i < match.BlueRounds.Value ? UiKit.Gold : new Color(1f, 1f, 1f, 0.22f);
             }
@@ -599,8 +619,8 @@ namespace Christmas.UI
                 garland[i].color = c;
             }
 
-            FillSlots(redSlots, Team.Red);
-            FillSlots(blueSlots, Team.Blue);
+            FillSlots(redSlots, snow ? Team.None : Team.Red);
+            FillSlots(blueSlots, snow ? Team.None : Team.Blue);
         }
 
         void FillSlots(TeamSlot[] slots, Team team)
@@ -812,7 +832,7 @@ namespace Christmas.UI
                 {
                     case MatchPhase.Countdown:
                         title = seconds > 0 ? seconds.ToString() : UiText.Get("go");
-                        sub = MatchManager.IsDeathmatch ? UiText.Format("dm_sub", match.KillTarget) : UiText.Format("round_sub", match.Round.Value, match.MaxRounds);
+                        sub = MatchManager.IsDeathmatch ? UiText.Format("dm_sub", match.KillTarget) : MatchManager.IsSnowball ? UiText.Get("snow_sub") : UiText.Format("round_sub", match.Round.Value, match.MaxRounds);
                         break;
                     case MatchPhase.RoundOver:
                         title = match.LastWinner.Value == Team.None ? UiText.Get("draw") : UiText.Format("round_won", match.LastWinner.Value.DisplayName().ToUpperInvariant());
@@ -822,7 +842,7 @@ namespace Christmas.UI
                         title = null;
                         break;
                     case MatchPhase.Warmup:
-                        title = MatchManager.IsDeathmatch ? UiText.Get("dm_title") : UiText.Get("warmup");
+                        title = MatchManager.IsDeathmatch ? UiText.Get("dm_title") : MatchManager.IsSnowball ? UiText.Get("snow_title") : UiText.Get("warmup");
                         sub = UiText.Get("warmup_sub");
                         break;
                 }
@@ -841,9 +861,9 @@ namespace Christmas.UI
         {
             var match = MatchManager.Instance;
             bool show = match == null || match.Phase.Value is MatchPhase.Warmup or MatchPhase.Countdown
-                || (match.Phase.Value == MatchPhase.Playing && match.Round.Value == 1 && match.RoundDuration - match.PhaseRemaining < 25f);
+                || (match.Phase.Value == MatchPhase.Playing && match.Round.Value == 1 && (MatchManager.IsSnowball ? match.SnowballDuration : match.RoundDuration) - match.PhaseRemaining < 25f);
             hint.alpha = Mathf.MoveTowards(hint.alpha, show ? 1f : 0f, Time.deltaTime * 2f);
-            if (hint.alpha > 0f) hintBody.text = MatchManager.IsDeathmatch ? UiText.Format("hint_body_dm", match != null ? match.KillTarget : 20) : UiText.Get("hint_body");
+            if (hint.alpha > 0f) hintBody.text = MatchManager.IsDeathmatch ? UiText.Format("hint_body_dm", match != null ? match.KillTarget : 20) : MatchManager.IsSnowball ? UiText.Get("hint_body_snow") : UiText.Get("hint_body");
         }
 
         void UpdateScoreboard()
@@ -851,8 +871,15 @@ namespace Christmas.UI
             bool show = GameInput.ScoreboardHeld;
             scoreboard.alpha = Mathf.MoveTowards(scoreboard.alpha, show ? 1f : 0f, Time.deltaTime * 10f);
             if (!show) return;
+            bool snow = MatchManager.IsSnowball;
+            if (greenGroup.gameObject.activeSelf != snow)
+            {
+                greenGroup.gameObject.SetActive(snow);
+                scoreboardRect.sizeDelta = new Vector2(960f, snow ? 620f : 470f);
+            }
             FillTeamRows(Team.Red, scoreRowsRed);
             FillTeamRows(Team.Blue, scoreRowsBlue);
+            if (snow) FillTeamRows(Team.Green, scoreRowsGreen);
         }
 
         void FillTeamRows(Team team, Text[,] cells)

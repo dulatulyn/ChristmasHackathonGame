@@ -50,11 +50,12 @@ namespace Christmas.Bots
 
             bool roomAllowsBots = MatchManager.Instance == null || !MatchManager.Instance.IsSpawned || MatchManager.Instance.BotsEnabled.Value;
             bool fill = Enabled && roomAllowsBots && (rules == null || rules.fillEmptySlotsWithBots) && HasHumanPlayer();
-            int perTeam = rules != null ? rules.playersPerTeam : 3;
-            foreach (var team in new[] { Team.Red, Team.Blue })
+            bool snow = MatchManager.IsSnowball;
+            int perTeam = snow ? 2 : rules != null ? rules.playersPerTeam : 3;
+            foreach (var team in snow ? TeamExtensions.SnowTeams : new[] { Team.Red, Team.Blue, Team.Green })
             {
                 int humans = PlayerSession.All.Count(s => !s.IsBot.Value && s.Team.Value == team && s.HasHero.Value);
-                int wanted = fill ? Mathf.Max(0, perTeam - humans) : 0;
+                int wanted = fill && (snow || team != Team.Green) ? Mathf.Max(0, perTeam - humans) : 0;
                 var teamBots = bots.Where(b => b.Team.Value == team).ToList();
 
                 for (int i = teamBots.Count; i < wanted; i++) SpawnBot(team);

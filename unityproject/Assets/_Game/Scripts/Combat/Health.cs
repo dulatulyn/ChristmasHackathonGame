@@ -30,7 +30,7 @@ namespace Christmas.Combat
 
         public HeroAvatar Avatar => avatar;
         public HeroAvatar LastAttacker { get; private set; }
-        public float Max => avatar.Definition != null ? avatar.Definition.maxHealth : 100f;
+        public float Max => (avatar.Definition != null ? avatar.Definition.maxHealth : 100f) * (GameMode.MatchManager.IsSnowball ? 3f : 1f);
         public float Fraction => Max > 0f ? Mathf.Clamp01(Current.Value / Max) : 0f;
         public bool IsAlive => !IsDead.Value;
         public bool Regenerating => IsAlive && Current.Value < Max - 0.01f && Time.time - lastCombatTime >= RegenDelay;

@@ -61,7 +61,7 @@ namespace Christmas.Net
                 status.lobby = match.LobbyOwner.Value.ToString();
                 status.owner = status.lobby;
                 status.name = match.RoomName.Value.ToString();
-                status.mode = match.Mode.Value == GameModeKind.Deathmatch ? "dm" : "gifts";
+                status.mode = match.Mode.Value == GameModeKind.Deathmatch ? "dm" : match.Mode.Value == GameModeKind.Snowball ? "snow" : "gifts";
                 status.quick = match.Quick.Value;
             }
 

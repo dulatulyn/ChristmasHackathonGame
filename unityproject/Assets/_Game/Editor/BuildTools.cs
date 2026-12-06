@@ -32,13 +32,13 @@ namespace Christmas.EditorTools
             if (!File.Exists(path)) return;
             string html = File.ReadAllText(path);
             const string marker = "      var script = document.createElement(\"script\");";
-            const string patch = "      config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);\n";
+            const string patch = "      config.devicePixelRatio = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);\n";
             if (html.Contains(marker) && !html.Contains(patch)) html = html.Replace(marker, patch + marker);
             html = html.Replace("fullscreenContainer.style.width = \"960px\";", "fullscreenContainer.style.width = \"100%\";");
             html = html.Replace("fullscreenContainer.style.height = \"600px\";", "fullscreenContainer.style.height = \"100%\";");
             html = html.Replace("canvas.style.width = \"960px\";", "canvas.style.width = \"100%\";");
             html = html.Replace("canvas.style.height = \"600px\";", "canvas.style.height = \"100%\";");
-            const string style = "<style id=\"gift-rush\">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b0d16}#unity-container,#unity-container.unity-desktop{position:fixed;left:0;top:0;width:100vw;height:100vh;transform:none}#unity-canvas{width:100vw!important;height:100vh!important;background:#0b0d16;display:block}#unity-footer{display:none}#unity-logo{display:none}#unity-loading-bar::before{content:\"GIFT RUSH\";display:block;font:900 54px Arial Black,Arial,sans-serif;color:#f7c948;text-align:center;letter-spacing:6px;margin-bottom:28px;text-shadow:4px 4px 0 #8e1b2a}#unity-loading-bar{left:50%;top:50%;transform:translate(-50%,-50%)}</style>";
+            const string style = "<style id=\"gift-rush\">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b0d16;touch-action:none;overscroll-behavior:none}canvas{touch-action:none}#unity-container,#unity-container.unity-desktop{position:fixed;left:0;top:0;width:100vw;height:100vh;transform:none}#unity-canvas{width:100vw!important;height:100vh!important;background:#0b0d16;display:block}#unity-footer{display:none}#unity-logo{display:none}#unity-loading-bar::before{content:\"GIFT RUSH\";display:block;font:900 54px Arial Black,Arial,sans-serif;color:#f7c948;text-align:center;letter-spacing:6px;margin-bottom:28px;text-shadow:4px 4px 0 #8e1b2a}#unity-loading-bar{left:50%;top:50%;transform:translate(-50%,-50%)}</style>";
             if (!html.Contains("id=\"gift-rush\"")) html = html.Replace("</head>", style + "</head>");
             html = System.Text.RegularExpressions.Regex.Replace(html, "<title>.*?</title>", "<title>Gift Rush</title>");
             File.WriteAllText(path, html);

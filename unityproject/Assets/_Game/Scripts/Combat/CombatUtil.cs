@@ -6,6 +6,10 @@ namespace Christmas.Combat
 {
     public static class CombatUtil
     {
+        public static event System.Action<Vector3, float, float, HeroAvatar> ServerImpact;
+
+        public static void ReportImpact(Vector3 point, float radius, float amount, HeroAvatar attacker) => ServerImpact?.Invoke(point, radius, amount, attacker);
+
         static readonly RaycastHit[] Hits = new RaycastHit[32];
         static readonly Collider[] Overlaps = new Collider[64];
         static readonly HashSet<HeroAvatar> Processed = new();
@@ -55,6 +59,7 @@ namespace Christmas.Combat
         public static void Explode(Vector3 center, float radius, DamageInfo template, float selfBoost)
         {
             if (radius <= 0f) return;
+            ReportImpact(center, radius, template.Amount, template.Attacker);
             int count = Physics.OverlapSphereNonAlloc(center, radius, Overlaps, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             Processed.Clear();
             for (int i = 0; i < count; i++)

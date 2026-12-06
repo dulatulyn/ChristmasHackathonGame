@@ -25,7 +25,7 @@ namespace Christmas.GameMode
             if (victim.Avatar.TryGetSession(out var victimSession)) victimSession.Deaths.Value++;
             if (killer != null && killer != victim.Avatar && killer.TryGetSession(out var killerSession)) killerSession.Kills.Value++;
 
-            float delay = rules != null ? rules.respawnDelay : 5f;
+            float delay = MatchManager.IsSnowball ? 3f : rules != null ? rules.respawnDelay : 5f;
             victim.RespawnAt.Value = Core.GameClock.Now + delay;
             if (RespawnEnabled) StartCoroutine(Respawn(victim, delay));
         }

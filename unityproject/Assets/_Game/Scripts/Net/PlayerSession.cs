@@ -136,7 +136,7 @@ namespace Christmas.Net
 
         public static bool IsHeroAllowed(HeroId hero, Team team)
         {
-            if (GameMode.MatchManager.IsDeathmatch) return true;
+            if (GameMode.MatchManager.IsDeathmatch || GameMode.MatchManager.IsSnowball) return true;
             if (hero == HeroId.MouseKing && team == Core.Team.Blue) return false;
             if (hero == HeroId.Nutcracker && team == Core.Team.Red) return false;
             return true;
@@ -187,6 +187,21 @@ namespace Christmas.Net
 
         static Team PickBalancedTeam(PlayerSession joining)
         {
+            if (GameMode.MatchManager.IsSnowball)
+            {
+                var best = Core.Team.Red;
+                int fewest = int.MaxValue;
+                foreach (var candidate in TeamExtensions.SnowTeams)
+                {
+                    int humans = 0;
+                    foreach (var session in All)
+                        if (session != joining && !session.IsBot.Value && session.Team.Value == candidate) humans++;
+                    if (humans >= fewest) continue;
+                    fewest = humans;
+                    best = candidate;
+                }
+                return best;
+            }
             int red = CountTeam(Core.Team.Red, joining);
             int blue = CountTeam(Core.Team.Blue, joining);
             return blue < red ? Core.Team.Blue : Core.Team.Red;
