@@ -45,6 +45,7 @@ namespace Christmas.Heroes
         public bool AiControlled => IsBot.Value || (Autopilot && IsOwner && IsServer);
 
         public static bool Autopilot { get; private set; }
+        public static bool AutopilotMenus { get; private set; }
         public static string AutopilotHero { get; private set; } = "";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -52,6 +53,7 @@ namespace Christmas.Heroes
         {
             string url = Application.absoluteURL ?? "";
             Autopilot = url.Contains("autopilot=1") || CommandLine.Has("-autopilot");
+            AutopilotMenus = Autopilot || url.Contains("autopilot=menu");
             var hero = System.Text.RegularExpressions.Regex.Match(url, "hero=([A-Za-z]+)");
             AutopilotHero = hero.Success ? hero.Groups[1].Value : CommandLine.Get("-autopilotHero", "");
         }

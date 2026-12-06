@@ -211,7 +211,9 @@ namespace Christmas.UI
             {
                 teamTitle.text = UiText.Get("snow_title");
                 teamTitle.color = Color.white;
-                teamSub.text = UiText.Get("snow_intro_sub");
+                var match = MatchManager.Instance;
+                int seconds = match != null ? Mathf.RoundToInt(match.SnowballDuration) : 180;
+                teamSub.text = UiText.Format("snow_intro_sub", $"{seconds / 60}:{seconds % 60:00}");
                 foreach (var squad in TeamExtensions.SnowTeams)
                 {
                     string color = ColorUtility.ToHtmlStringRGB(Color.Lerp(squad.ToColor(), Color.white, 0.25f));

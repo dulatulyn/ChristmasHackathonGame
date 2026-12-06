@@ -585,7 +585,7 @@ namespace Christmas.UI
             if (hud != null) hud.SetVisible(current is Screen.None or Screen.Pause && !MatchIntro.Playing);
 
             if (quickLabel != null) quickLabel.text = UiText.Get(QuickPref ? "match_quick" : "match_normal");
-            if (HeroAvatar.Autopilot) DriveAutopilot();
+            if (HeroAvatar.AutopilotMenus) DriveAutopilot();
             if (current == Screen.Server) UpdateServerInfo();
             if (current == Screen.Pause) UpdatePauseSettings();
             if (current == Screen.Results) UpdateResults();

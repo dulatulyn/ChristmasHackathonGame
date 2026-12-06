@@ -157,7 +157,7 @@ namespace Christmas.UI
             ["snow_title"] = new("СНЕЖНЫЙ КОМ", "ҚАР ДОМАЛАҒЫ", "SNOWBALL"),
             ["snow_sub"] = new("Скатай самый большой ком!", "Ең үлкен қар домалағын домалат!", "Roll the biggest snowball!"),
             ["snow_contest"] = new("Дед Мороз: «Кто скатает самый большой снежный ком — тому исполню желание!»", "Аяз Ата: «Кім ең үлкен қар домалағын домалатса — соның тілегін орындаймын!»", "Grandfather Frost: “Whoever rolls the biggest snowball gets their wish!”"),
-            ["snow_intro_sub"] = new("3 команды по 2 · 3 минуты · самый большой ком побеждает", "2 адамнан 3 команда · 3 минут · ең үлкен домалақ жеңеді", "3 teams of 2 · 3 minutes · the biggest snowball wins"),
+            ["snow_intro_sub"] = new("3 команды по 2 · {0} · самый большой ком побеждает", "2 адамнан 3 команда · {0} · ең үлкен домалақ жеңеді", "3 teams of 2 · {0} · the biggest snowball wins"),
             ["wish_snow"] = new("Дед Мороз лепит из кома команды «{0}» главного снеговика города!", "Аяз Ата «{0}» командасының домалағынан қаланың басты аққаласын жасайды!", "Grandfather Frost turns the {0} snowball into the town's main snowman!"),
             ["ball_size"] = new("{0} м", "{0} м", "{0} m"),
             ["snow_push_hint"] = new("Иди в свой ком, чтобы катить его. Вдвоём быстрее!", "Домалағыңды домалату үшін оған қарай жүр. Екеуміз жылдамырақ!", "Walk into your snowball to roll it. Faster together!"),

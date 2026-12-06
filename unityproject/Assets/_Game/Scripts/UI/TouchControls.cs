@@ -20,7 +20,7 @@ namespace Christmas.UI
         }
 
         const float StickRadius = 120f;
-        const float LookScale = 0.32f;
+        const float LookScale = 1.8f;
 
         RectTransform root;
         RectTransform stickBase;
