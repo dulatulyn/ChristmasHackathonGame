@@ -826,7 +826,9 @@ namespace Christmas.UI
             if (current == Screen.Main)
             {
                 QuickPref = true;
-                PlayWithBots();
+                if ((Application.absoluteURL ?? "").Contains("online=1")) QuickPlay();
+                else PlayWithBots();
+                autopilotNext = Time.unscaledTime + 20f;
                 return;
             }
             if (current != Screen.HeroSelect) return;
